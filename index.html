@@ -280,9 +280,16 @@ function mdE(src){ // src is already escaped
 }
 
 /* ---------- GitHub ---------- */
+const etags=new Map(); // url -> {etag, body}: unchanged data comes back as 304 (free, instant)
 async function gh(path,opts={}){
-  const r=await fetch(path.startsWith("http")?path:`${API}${path}`,{...opts,headers:{Authorization:`Bearer ${token}`,Accept:"application/vnd.github+json",...(opts.headers||{})}});
+  const url=path.startsWith("http")?path:`${API}${path}`, get=!opts.method||opts.method==="GET";
+  const headers={Authorization:`Bearer ${token}`,Accept:"application/vnd.github+json",...(opts.headers||{})};
+  const key=url+"|"+headers.Accept, hit=get&&etags.get(key);
+  if(hit)headers["If-None-Match"]=hit.etag;
+  const r=await fetch(url,{...opts,headers,cache:"no-store"});
   if(r.status===401){toast("GitHub didn't accept the token. Connect again.");showSetup();throw new Error("401")}
+  if(r.status===304&&hit)return new Response(hit.body,{status:200,headers:{"Content-Type":"application/json"}});
+  if(get&&r.ok&&r.headers.get("ETag")){const body=await r.clone().text();etags.set(key,{etag:r.headers.get("ETag"),body})}
   return r;
 }
 async function file(path){const r=await gh(`/contents/${path}`);if(r.status===404)return null;if(!r.ok)throw new Error(`${path} ${r.status}`);const j=await r.json();return{text:dec(j.content),sha:j.sha}}
@@ -427,6 +434,11 @@ function renderActivity(){
 }
 
 /* ---------- load ---------- */
+function userBusy(){ // typing, or a reply box is open: don't rebuild those parts under the user's fingers
+  const a=document.activeElement;
+  if(a&&/^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName))return true;
+  return [...document.querySelectorAll(".replybox")].some(b=>!b.hidden);
+}
 async function load(){
   try{
     const [st,ctrl,us,lock,log,open,instr,mapsDir,ideasF,ideaIssues]=await Promise.all([
@@ -443,7 +455,8 @@ async function load(){
       allInstr:instr.filter(i=>!i.pull_request),maps:Array.isArray(mapsDir)?mapsDir.filter(d=>d.type==="dir").map(d=>d.name):[],
       ideas:(json(ideasF)||{ideas:[]}).ideas,ideaIssues:Object.fromEntries(ideaIssues.map(i=>[i.number,i])),ideaComments:{}};
     await Promise.all(Object.values(data.ideaIssues).filter(i=>i.comments).map(async i=>{const r=await gh(`/issues/${i.number}/comments?per_page=30`);data.ideaComments[i.number]=r.ok?await r.json():[]}));
-    renderStatus();renderAttention();renderIdeas();renderProjects();renderMessages();renderActivity();
+    renderStatus();renderProjects();renderActivity();
+    if(!userBusy()){renderAttention();renderIdeas();renderMessages()}
   }catch(e){if(e.message!=="401")toast(`Couldn't load: ${e.message}`)}
 }
 
