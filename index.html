@@ -2,283 +2,424 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>Autopilot panel</title>
+<meta name="theme-color" content="#C9CDC6">
+<title>Autopilot</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
 <style>
-  :root{
-    --panel:#C9CDC6;      /* overhead-panel grey */
-    --panel-deep:#B3B8B0;
-    --ink:#22262A;        /* placard ink */
-    --screen:#1E2A2C;     /* display glass */
-    --screen-text:#D7F0E4;
-    --green:#3E9B62; --amber:#E2A13A; --red:#C2493E; --off:#6E7570;
-    --radius-switch:10px;
-  }
-  *{box-sizing:border-box}
-  html{background:var(--panel);color:var(--ink)}
-  body{margin:0;font:400 16px/1.5 "IBM Plex Sans",system-ui,sans-serif;
-    background:
-      radial-gradient(circle at 14px 14px,#9DA39B 1.6px,transparent 2.2px) 0 0/100% 100% no-repeat,
-      radial-gradient(circle at calc(100% - 14px) 14px,#9DA39B 1.6px,transparent 2.2px) 0 0/100% 100% no-repeat,
-      var(--panel);}
-  main{max-width:720px;margin:0 auto;padding:28px 18px 60px}
-  h1,h2{font-family:"Barlow Condensed",sans-serif;font-weight:700;letter-spacing:.02em;margin:0}
-  h1{font-size:clamp(34px,7vw,52px);line-height:1}
-  h2{font-size:22px;margin-bottom:10px}
-  .sub{margin:6px 0 22px;color:#4A5049;max-width:60ch}
-  section{margin-top:26px}
+:root{
+  --panel:#C9CDC6; --panel-2:#BEC3BB; --panel-3:#AEB4AB; --ink:#22262A; --ink-2:#4A5049;
+  --screen:#1E2A2C; --screen-2:#152022; --glow:#D7F0E4; --dim:#8FB3A4;
+  --green:#3E9B62; --amber:#E2A13A; --red:#C2493E; --off:#6E7570;
+  --placard:"Barlow Condensed",sans-serif; --body:"IBM Plex Sans",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{background:var(--panel);color:var(--ink)}
+body{margin:0;font:400 16px/1.55 var(--body);min-height:100vh}
+a{color:inherit}
+button{font:inherit;color:inherit}
+h1,h2,h3{font-family:var(--placard);margin:0;letter-spacing:.015em}
+h1{font-size:30px;font-weight:700;line-height:1}
+h2{font-size:24px;font-weight:700;margin-bottom:12px}
+h3{font-size:19px;font-weight:600}
+.muted{color:var(--ink-2)} .small{font-size:14px}
 
-  /* the display: what the autopilot is doing */
-  .screen{background:var(--screen);color:var(--screen-text);border-radius:14px;padding:18px 20px 20px;
-    box-shadow:inset 0 0 0 3px #11181A, inset 0 8px 24px rgba(0,0,0,.45), 0 1px 0 #E6E9E3;}
-  .state{display:flex;align-items:center;gap:14px;font-family:"Barlow Condensed",sans-serif;font-size:clamp(30px,6vw,40px);font-weight:600;line-height:1.1}
-  .lamp{width:20px;height:20px;border-radius:50%;background:var(--off);flex:none;box-shadow:0 0 0 3px #11181A}
-  .lamp.on{box-shadow:0 0 0 3px #11181A,0 0 16px currentColor}
-  .meta{margin-top:12px;display:grid;grid-template-columns:auto 1fr;gap:4px 16px;font-size:15px}
-  .meta dt{color:#8FB3A4}.meta dd{margin:0;overflow-wrap:anywhere}
-  .bar{margin-top:16px;height:10px;border-radius:5px;background:#0F1617;overflow:hidden}
-  .bar i{display:block;height:100%;width:0;background:var(--screen-text);transition:width .6s}
-  .barlabel{font-size:14px;margin-top:6px;color:#8FB3A4}
+/* frame */
+.wrap{max-width:1180px;margin:0 auto;padding:20px 18px 110px;display:grid;gap:26px;grid-template-columns:1fr}
+@media(min-width:960px){.wrap{grid-template-columns:400px 1fr;padding-bottom:40px}.left{position:sticky;top:20px;align-self:start}}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px}
+.screws{position:fixed;inset:0;pointer-events:none;background:
+  radial-gradient(circle at 12px 12px,#99A097 1.6px,transparent 2.3px),
+  radial-gradient(circle at calc(100% - 12px) 12px,#99A097 1.6px,transparent 2.3px);}
 
-  /* mode switches: the one bold thing */
-  .modes{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-  @media (max-width:560px){.modes{grid-template-columns:repeat(2,1fr)}}
-  .switch{appearance:none;border:0;cursor:pointer;border-radius:var(--radius-switch);padding:14px 10px 12px;
-    background:linear-gradient(#3A3F44,#2B3034);color:#E9ECE6;text-align:left;
-    box-shadow:0 4px 0 #15181B,0 6px 10px rgba(0,0,0,.25);transition:transform .08s, box-shadow .08s;}
-  .switch:active{transform:translateY(3px);box-shadow:0 1px 0 #15181B}
-  .switch .led{display:block;height:6px;border-radius:3px;background:#4A5157;margin-bottom:12px}
-  .switch[aria-pressed="true"] .led{background:var(--c);box-shadow:0 0 12px var(--c)}
-  .switch b{display:block;font:600 22px/1 "Barlow Condensed",sans-serif}
-  .switch span{display:block;font-size:13px;color:#B9C0BA;margin-top:6px;line-height:1.35}
-  .switch:focus-visible,.btn:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
-  .hint{font-size:14px;color:#4A5049;margin-top:10px}
+/* display */
+.screen{background:linear-gradient(var(--screen),var(--screen-2));color:var(--glow);border-radius:16px;padding:18px 20px 18px;
+  box-shadow:inset 0 0 0 3px #10171A,inset 0 10px 26px rgba(0,0,0,.5),0 1px 0 #E5E8E2}
+.state{display:flex;align-items:center;gap:14px;font:600 clamp(28px,5vw,36px)/1.1 var(--placard)}
+.lamp{width:18px;height:18px;border-radius:50%;background:var(--off);flex:none;box-shadow:0 0 0 3px #10171A}
+.lamp.lit{box-shadow:0 0 0 3px #10171A,0 0 18px var(--lc)}
+.lamp.pulse{animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.55}}
+dl.meta{margin:14px 0 0;display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:14.5px}
+dl.meta dt{color:var(--dim)} dl.meta dd{margin:0;overflow-wrap:anywhere}
+.gauge{margin-top:16px}
+.track{height:9px;border-radius:5px;background:#0D1416;overflow:hidden}
+.fill{height:100%;width:0;background:var(--glow);transition:width .6s}
+.gauge p{margin:6px 0 0;font-size:13.5px;color:var(--dim)}
+.ack{margin-top:10px;font-size:13.5px;color:var(--dim);min-height:1.2em}
+.ack.ok{color:#8FD9AE}
 
-  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-  .btn{appearance:none;border:2px solid var(--ink);background:transparent;color:var(--ink);border-radius:8px;
-    padding:8px 14px;font:600 15px "IBM Plex Sans",sans-serif;cursor:pointer}
-  .btn:hover{background:var(--panel-deep)}
-  .btn.solid{background:var(--ink);color:var(--panel)}
-  .cap{display:flex;align-items:center;gap:8px}
-  .cap output{font:700 28px "Barlow Condensed",sans-serif;min-width:3ch;text-align:center}
-  ul.list{list-style:none;padding:0;margin:0}
-  ul.list li{padding:10px 0;border-bottom:1px solid var(--panel-deep)}
-  ul.list a{color:var(--ink);font-weight:600}
-  .log li{font-size:14px;color:#33382F}
-  input[type=password]{width:100%;max-width:440px;padding:10px 12px;border:2px solid var(--ink);border-radius:8px;
-    background:#E4E7E1;font:15px "IBM Plex Sans",sans-serif}
-  .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--panel);
-    padding:10px 16px;border-radius:8px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
-  .toast.show{opacity:1}
-  details summary{cursor:pointer;font-weight:600}
-  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* mode switches */
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:22px}
+.switch{appearance:none;border:0;cursor:pointer;border-radius:11px;padding:13px 12px 12px;text-align:left;
+  background:linear-gradient(#3B4045,#2A2F33);color:#E9ECE6;box-shadow:0 4px 0 #15181B,0 7px 12px rgba(0,0,0,.22);
+  transition:transform .07s,box-shadow .07s}
+.switch:active{transform:translateY(3px);box-shadow:0 1px 0 #15181B}
+.switch .led{display:block;height:6px;border-radius:3px;background:#4A5157;margin-bottom:11px}
+.switch[aria-pressed=true] .led{background:var(--c);box-shadow:0 0 12px var(--c)}
+.switch b{display:block;font:600 21px/1 var(--placard)}
+.switch small{display:block;font-size:12.5px;color:#B6BDB7;margin-top:5px;line-height:1.3}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{appearance:none;border:2px solid var(--ink);background:transparent;border-radius:999px;padding:5px 12px;font-weight:600;font-size:14px;cursor:pointer}
+.chip:hover{background:var(--panel-2)}
+.btn{appearance:none;border:2px solid var(--ink);background:transparent;border-radius:9px;padding:8px 14px;font-weight:600;font-size:15px;cursor:pointer}
+.btn:hover{background:var(--panel-2)}
+.btn.go{background:var(--green);border-color:var(--green);color:#fff}
+.btn.stop{background:transparent;border-color:var(--red);color:var(--red)}
+.btn.ink{background:var(--ink);color:var(--panel)}
+.btn:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
+
+/* tabs */
+.tabs{display:flex;gap:6px;border-bottom:2px solid var(--panel-3);margin-bottom:20px}
+.tab{appearance:none;border:0;background:none;padding:10px 12px;font:600 19px var(--placard);cursor:pointer;color:var(--ink-2);border-bottom:3px solid transparent;margin-bottom:-2px;display:flex;align-items:center;gap:7px}
+.tab[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
+.badge{min-width:22px;height:22px;border-radius:11px;background:var(--amber);color:var(--ink);font:700 14px/22px var(--body);text-align:center;padding:0 6px}
+@media(max-width:959px){
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;margin:0;border:0;background:var(--panel-2);box-shadow:0 -1px 0 var(--panel-3);
+    padding:4px 6px calc(4px + env(safe-area-inset-bottom));justify-content:space-around}
+  .tab{flex-direction:column;gap:0;font-size:15px;padding:8px 6px;border-bottom:0;border-top:3px solid transparent;margin:0}
+  .tab[aria-selected=true]{border-color:var(--ink)}
+}
+[hidden]{display:none!important}
+
+/* cards for items needing attention */
+.item{border:2px solid var(--panel-3);border-radius:12px;padding:14px 16px;margin-bottom:14px;background:var(--panel-2)}
+.item.urgent{border-color:var(--amber)}
+.item header{margin:0;display:block}
+.item .kind{font:600 15px var(--placard);color:var(--ink-2)}
+.item h3 a{text-decoration:none} .item h3 a:hover{text-decoration:underline}
+.md{font-size:15px;margin-top:8px;max-width:75ch}
+.md p{margin:.5em 0} .md ul{margin:.4em 0;padding-left:1.3em}
+.md code{background:var(--panel-3);padding:1px 5px;border-radius:4px;font-size:.92em}
+.md pre{background:var(--screen);color:var(--glow);padding:10px 12px;border-radius:8px;overflow:auto;font-size:13px}
+.md pre code{background:none;padding:0}
+.comments{margin-top:10px;border-left:3px solid var(--panel-3);padding-left:12px;font-size:14.5px}
+.comments p{margin:.3em 0}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:flex-start}
+textarea,input[type=text],input[type=password]{width:100%;padding:10px 12px;border:2px solid var(--ink);border-radius:9px;background:#E3E6E0;font:15px var(--body);color:var(--ink)}
+textarea{min-height:84px;resize:vertical}
+.empty{padding:22px;border:2px dashed var(--panel-3);border-radius:12px;color:var(--ink-2)}
+
+/* projects */
+.proj{display:grid;grid-template-columns:1fr auto;gap:4px 14px;padding:14px 0;border-bottom:2px solid var(--panel-3)}
+.proj .phase{font:600 16px var(--placard);padding:2px 10px;border-radius:999px;background:var(--ink);color:var(--panel);align-self:start}
+.ci{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600}
+.ci i{width:10px;height:10px;border-radius:50%;background:var(--off)}
+
+/* activity */
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;height:130px;margin:6px 0 4px}
+.day{display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end;font-size:12.5px;color:var(--ink-2)}
+.day span.b{width:100%;max-width:38px;background:var(--ink);border-radius:5px 5px 0 0;min-height:2px}
+.day.today span.b{background:var(--green)}
+.capline{position:relative}
+ul.log{list-style:none;padding:0;margin:0}
+ul.log li{padding:10px 0;border-bottom:1px solid var(--panel-3);font-size:14.5px}
+
+.field{margin-bottom:18px}
+.field label{display:block;font-weight:600;margin-bottom:6px}
+.stepper{display:flex;align-items:center;gap:10px}
+.stepper output{font:700 30px var(--placard);min-width:2.5ch;text-align:center}
+
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:10px 16px;border-radius:9px;
+  font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s;max-width:92vw;z-index:9}
+@media(min-width:960px){.toast{bottom:24px}}
+.toast.show{opacity:1}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
-<main>
-  <h1>Autopilot</h1>
-  <p class="sub">See what your autopilot is doing and tell it what to do next. Changes reach it within about 20 minutes.</p>
+<div class="screws" aria-hidden="true"></div>
 
-  <div id="setup" hidden>
-    <h2>Connect to GitHub</h2>
-    <p>Paste a fine-grained token that can read and write only your <b>autopilot</b> repo. It stays in this browser.</p>
-    <input id="token" type="password" autocomplete="off" placeholder="github_pat_…">
-    <div class="row" style="margin-top:10px"><button class="btn solid" id="saveToken">Connect</button></div>
+<!-- first-time connection -->
+<main id="setup" class="wrap" hidden style="grid-template-columns:1fr;max-width:620px">
+  <div>
+    <h1>Autopilot</h1>
+    <p>Connect once on this device. Paste a fine-grained GitHub token that can read and write only your <b>autopilot</b> repo
+      (Contents: read and write, Issues: read and write). It stays in this browser.</p>
+    <input id="token" type="password" autocomplete="off" placeholder="github_pat_…" aria-label="GitHub token">
+    <p><button class="btn ink" id="saveToken">Connect</button></p>
   </div>
+</main>
 
-  <div id="app" hidden>
+<div id="app" class="wrap" hidden>
+  <!-- left: the display and the switches -->
+  <section class="left" aria-label="Autopilot status and mode">
+    <header><h1>Autopilot</h1><span class="small muted" id="refreshed"></span></header>
     <div class="screen" aria-live="polite">
       <div class="state"><span class="lamp" id="lamp"></span><span id="stateText">Loading</span></div>
       <dl class="meta" id="meta"></dl>
-      <div class="bar" aria-hidden="true"><i id="barFill"></i></div>
-      <div class="barlabel" id="barLabel"></div>
+      <div class="gauge"><div class="track"><div class="fill" id="fill"></div></div><p id="gaugeText"></p></div>
+      <div class="ack" id="ack"></div>
+    </div>
+    <div class="modes" role="group" aria-label="Mode">
+      <button class="switch" data-mode="running" style="--c:var(--green)"><i class="led"></i><b>Full speed</b><small>Builds until the daily limit</small></button>
+      <button class="switch" data-mode="light" style="--c:var(--amber)"><i class="led"></i><b>Light</b><small>Docs and small fixes only</small></button>
+      <button class="switch" data-mode="finish-then-pause" style="--c:var(--amber)"><i class="led"></i><b>Finish, then stop</b><small>Wraps up the current task</small></button>
+      <button class="switch" data-mode="paused" style="--c:var(--red)"><i class="led"></i><b>Stop</b><small>Saves its work and stops</small></button>
+    </div>
+    <div class="chips" aria-label="Pause for a while">
+      <button class="chip" data-hours="1">Pause 1 h</button><button class="chip" data-hours="3">3 h</button>
+      <button class="chip" data-hours="5">5 h</button><button class="chip" data-hours="12">12 h</button>
+      <button class="chip" id="resume">Resume now</button>
+    </div>
+    <p class="small muted" id="pauseNote"></p>
+  </section>
+
+  <!-- right: everything else -->
+  <section aria-label="Details">
+    <nav class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true" aria-controls="p-attn" id="t-attn">Inbox <span class="badge" id="attnCount" hidden>0</span></button>
+      <button class="tab" role="tab" aria-selected="false" aria-controls="p-proj" id="t-proj">Projects</button>
+      <button class="tab" role="tab" aria-selected="false" aria-controls="p-msg" id="t-msg">Message</button>
+      <button class="tab" role="tab" aria-selected="false" aria-controls="p-act" id="t-act">Activity</button>
+      <button class="tab" role="tab" aria-selected="false" aria-controls="p-set" id="t-set">Settings</button>
+    </nav>
+
+    <div role="tabpanel" id="p-attn" aria-labelledby="t-attn"><div id="attn"></div></div>
+
+    <div role="tabpanel" id="p-proj" aria-labelledby="t-proj" hidden>
+      <div id="projects"></div>
+      <h2 style="margin-top:26px">Code maps</h2>
+      <p class="small muted">A clickable map of each project's code, rebuilt after every milestone.</p>
+      <div id="maps" class="chips"></div>
     </div>
 
-    <section>
-      <h2>Mode</h2>
-      <div class="modes" role="group" aria-label="Autopilot mode">
-        <button class="switch" data-mode="running" style="--c:var(--green)"><i class="led"></i><b>Full speed</b><span>Builds until the daily cap</span></button>
-        <button class="switch" data-mode="light" style="--c:var(--amber)"><i class="led"></i><b>Light</b><span>Docs and small fixes only</span></button>
-        <button class="switch" data-mode="finish-then-pause" style="--c:var(--amber)"><i class="led"></i><b>Finish, then stop</b><span>Wraps up the current task</span></button>
-        <button class="switch" data-mode="paused" style="--c:var(--red)"><i class="led"></i><b>Stop</b><span>Saves its work and stops</span></button>
+    <div role="tabpanel" id="p-msg" aria-labelledby="t-msg" hidden>
+      <h2>Tell the autopilot something</h2>
+      <p class="small muted">It reads messages within about 5 minutes and replies on the same thread.</p>
+      <textarea id="msgText" placeholder="e.g. Build the Raft KV store whenever EarControl is waiting on me"></textarea>
+      <div class="chips">
+        <button class="chip" data-preset="Approve the Raft KV store as the fallback project: build it whenever EarControl is waiting on me.">Approve Raft fallback</button>
+        <button class="chip" data-preset="After the current milestone, send me a test build and a short summary of what changed.">Ask for a test build</button>
+        <button class="chip" data-preset="Write a plain-language summary of everything done today into the project's LEARN notes.">Summarise today</button>
       </div>
-      <p class="hint" id="pauseNote"></p>
-    </section>
+      <p><button class="btn ink" id="sendMsg">Send message</button></p>
+      <h3 style="margin-top:22px">Your messages</h3>
+      <ul class="log" id="msgs"></ul>
+    </div>
 
-    <section>
-      <h2>Pause for a while</h2>
-      <div class="row">
-        <button class="btn" data-hours="1">1 hour</button>
-        <button class="btn" data-hours="3">3 hours</button>
-        <button class="btn" data-hours="5">5 hours</button>
-        <button class="btn" data-hours="12">12 hours</button>
-        <button class="btn" id="resumeNow">Resume now</button>
-      </div>
-      <p class="hint">It picks up again by itself when the time runs out.</p>
-    </section>
+    <div role="tabpanel" id="p-act" aria-labelledby="t-act" hidden>
+      <h2>Last 7 days</h2>
+      <div class="week" id="week"></div>
+      <p class="small muted" id="weekText"></p>
+      <h2 style="margin-top:26px">Recent runs</h2>
+      <ul class="log" id="log"></ul>
+    </div>
 
-    <section>
-      <h2>Daily limit</h2>
-      <div class="row">
-        <div class="cap"><button class="btn" id="capDown" aria-label="Less">−</button><output id="capVal">5</output><button class="btn" id="capUp" aria-label="More">+</button><span>hours a day</span></div>
-        <button class="btn solid" id="capSave">Save limit</button>
-      </div>
-    </section>
-
-    <section>
-      <h2>Waiting on you</h2>
-      <ul class="list" id="waiting"></ul>
-    </section>
-
-    <section>
-      <h2>Recent runs</h2>
-      <ul class="list log" id="log"></ul>
-    </section>
-
-    <section>
-      <details><summary>Connection</summary>
-        <p class="hint">Repo: <span id="repoName"></span>. Last refreshed <span id="refreshed">never</span>.</p>
-        <div class="row"><button class="btn" id="refresh">Refresh now</button><button class="btn" id="forget">Forget token</button></div>
-      </details>
-    </section>
-  </div>
-</main>
+    <div role="tabpanel" id="p-set" aria-labelledby="t-set" hidden>
+      <div class="field"><label>Daily limit</label>
+        <div class="stepper"><button class="btn" id="capDown" aria-label="Less">−</button><output id="capVal">5</output><button class="btn" id="capUp" aria-label="More">+</button><span>hours a day</span></div></div>
+      <div class="field"><label for="quiet">Quiet hours (IST)</label>
+        <input type="text" id="quiet" placeholder="e.g. 18-23, 1-6  (leave empty for none)"></div>
+      <p><button class="btn ink" id="saveSettings">Save settings</button></p>
+      <hr style="border:0;border-top:2px solid var(--panel-3);margin:26px 0">
+      <p class="small muted">Connected to <a id="repoLink" target="_blank" rel="noopener"></a>. Changes you make here are commits and comments by you.</p>
+      <p><button class="btn" id="refresh">Refresh now</button> <button class="btn stop" id="forget">Disconnect this device</button></p>
+    </div>
+  </section>
+</div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
-const OWNER = "Anirudh2007", REPO = "autopilot", API = `https://api.github.com/repos/${OWNER}/${REPO}`;
-const $ = s => document.querySelector(s);
-const tokenKey = "autopilot_panel_token";
-let token = localStorage.getItem(tokenKey) || "";
-let control = { text: "", sha: "" };
-let capDraft = 5;
+const OWNER="Anirudh2007", REPO="autopilot", API=`https://api.github.com/repos/${OWNER}/${REPO}`;
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const KEY="autopilot_panel_token";
+let token=localStorage.getItem(KEY)||"", data={}, capDraft=5, expectSha=localStorage.getItem("ap_expect_sha")||"";
 
-const b64decode = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g, "")), c => c.charCodeAt(0)));
-const b64encode = s => { const bytes = new TextEncoder().encode(s); let bin = ""; bytes.forEach(b => bin += String.fromCharCode(b)); return btoa(bin); };
+/* ---------- helpers ---------- */
+const dec=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g,"")),c=>c.charCodeAt(0)));
+const enc=s=>{let b="";new TextEncoder().encode(s).forEach(x=>b+=String.fromCharCode(x));return btoa(b)};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const istNow=()=>new Date(Date.now()+5.5*36e5), istStamp=d=>d.toISOString().slice(0,16), istDay=d=>d.toISOString().slice(0,10);
+function ago(iso){if(!iso)return"unknown";const m=Math.round((Date.now()-new Date(iso))/6e4);if(m<1)return"just now";if(m<60)return`${m} min ago`;const h=Math.floor(m/60);return h<48?`${h} h ${m%60} min ago`:`${Math.floor(h/24)} days ago`}
+function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("show");clearTimeout(e._h);e._h=setTimeout(()=>e.classList.remove("show"),3600)}
+const field=(t,k)=>{const m=(t||"").match(new RegExp(`^${k}:\\s*(.*)$`,"m"));return m?m[1].trim().replace(/^"(.*)"$/,"$1"):""};
+const setField=(t,k,v)=>new RegExp(`^${k}:`,"m").test(t)?t.replace(new RegExp(`^${k}:.*$`,"m"),`${k}: ${v}`):t+`\n${k}: ${v}\n`;
+function md(s){ // small, safe markdown subset
+  const blocks=esc(s||"").replace(/\r/g,"").split(/\n```[^\n]*\n([\s\S]*?)\n```/);
+  return blocks.map((b,i)=>{
+    if(i%2)return`<pre><code>${b}</code></pre>`;
+    return b.split(/\n{2,}/).map(p=>{
+      const inline=x=>x.replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>")
+        .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
+      const lines=p.split("\n").filter(l=>l.trim());if(!lines.length)return"";
+      if(lines.every(l=>/^\s*[-*] /.test(l)))return`<ul>${lines.map(l=>`<li>${inline(l.replace(/^\s*[-*] /,""))}</li>`).join("")}</ul>`;
+      if(/^#{1,4} /.test(p))return`<p><b>${inline(p.replace(/^#+ /,""))}</b></p>`;
+      return`<p>${inline(p).replace(/\n/g,"<br>")}</p>`}).join("")}).join("");
+}
 
-async function gh(path, opts = {}) {
-  const r = await fetch(`${API}${path}`, { ...opts, headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", ...(opts.headers || {}) } });
-  if (r.status === 401) { toast("GitHub rejected the token. Connect again."); showSetup(); throw new Error("401"); }
+/* ---------- GitHub ---------- */
+async function gh(path,opts={}){
+  const r=await fetch(path.startsWith("http")?path:`${API}${path}`,{...opts,headers:{Authorization:`Bearer ${token}`,Accept:"application/vnd.github+json",...(opts.headers||{})}});
+  if(r.status===401){toast("GitHub didn't accept the token. Connect again.");showSetup();throw new Error("401")}
   return r;
 }
-async function readFile(path) {
-  const r = await gh(`/contents/${path}`);
-  if (r.status === 404) return null;
-  if (!r.ok) throw new Error(`${path}: ${r.status}`);
-  const j = await r.json();
-  return { text: b64decode(j.content), sha: j.sha };
-}
-const field = (text, key) => { const m = text.match(new RegExp(`^${key}:\\s*(.*)$`, "m")); return m ? m[1].trim().replace(/^"(.*)"$/, "$1") : ""; };
-const setField = (text, key, value) => text.replace(new RegExp(`^${key}:.*$`, "m"), `${key}: ${value}`);
+async function file(path){const r=await gh(`/contents/${path}`);if(r.status===404)return null;if(!r.ok)throw new Error(`${path} ${r.status}`);const j=await r.json();return{text:dec(j.content),sha:j.sha}}
+const json=f=>{try{return f?JSON.parse(f.text):null}catch{return null}};
 
-function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 3500); }
-function ago(iso) {
-  if (!iso) return "unknown";
-  const m = Math.round((Date.now() - new Date(iso)) / 60000);
-  if (m < 1) return "just now"; if (m < 60) return `${m} min ago`;
-  const h = Math.floor(m / 60); return h < 48 ? `${h} h ${m % 60} min ago` : `${Math.floor(h / 24)} days ago`;
-}
-const istNow = () => new Date(Date.now() + 5.5 * 3600e3);
-const istStamp = d => d.toISOString().slice(0, 16);           // d already shifted to IST
-const istToday = () => istNow().toISOString().slice(0, 10);
-
-async function writeControl(changes, message) {
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const cur = await readFile("autopilot/control.yml");
-    let text = cur.text;
-    for (const [k, v] of Object.entries(changes)) text = setField(text, k, v);
-    const r = await gh(`/contents/autopilot/control.yml`, { method: "PUT", body: JSON.stringify({ message, content: b64encode(text), sha: cur.sha }) });
-    if (r.ok) { toast(message.replace(/^Panel: /, "")); await load(); return; }
-    if (r.status !== 409) { toast(`Couldn't save (GitHub said ${r.status}). Check the token can write to the repo.`); return; }
+async function writeControl(changes,msg){
+  for(let i=0;i<2;i++){
+    const cur=await file("autopilot/control.yml");let t=cur.text;
+    for(const[k,v]of Object.entries(changes))t=setField(t,k,v);
+    const r=await gh("/contents/autopilot/control.yml",{method:"PUT",body:JSON.stringify({message:`Panel: ${msg}`,content:enc(t),sha:cur.sha})});
+    if(r.ok){const j=await r.json();expectSha=j.content.sha;localStorage.setItem("ap_expect_sha",expectSha);toast(`${msg}. The autopilot will see it within about 5 minutes.`);load();return}
+    if(r.status!==409){toast(`Couldn't save: GitHub answered ${r.status}. Check the token can write to the repo.`);return}
   }
-  toast("Someone else changed the settings at the same moment. Try again.");
+  toast("The settings changed at the same moment. Try again.");
+}
+async function comment(n,body,done){
+  const r=await gh(`/issues/${n}/comments`,{method:"POST",body:JSON.stringify({body})});
+  if(r.ok){toast(done);load()}else toast(`Couldn't post: GitHub answered ${r.status}. The token needs Issues: read and write.`);
 }
 
-function render(status, ctrl, usage, lock, runlog, issues) {
-  const mode = field(ctrl, "mode") || "running";
-  const pauseUntil = field(ctrl, "pause_until");
-  const cap = Number(field(ctrl, "daily_cap_hours") || 5);
-  const paused = mode === "paused" || (pauseUntil && pauseUntil > istStamp(istNow()));
-  const lockAge = lock ? (Date.now() - new Date(lock.trim())) / 60000 : Infinity;
-  const alive = lockAge < 30;
-
-  let label, color;
-  if (paused && !alive) { label = pauseUntil && mode !== "paused" ? `Paused until ${pauseUntil.slice(11)} IST` : "Stopped"; color = "var(--red)"; }
-  else if (paused && alive) { label = "Stopping after its current step"; color = "var(--amber)"; }
-  else if (alive) { label = { light: "Running (light)", "finish-then-pause": "Finishing its task" }[mode] || "Running"; color = mode === "running" ? "var(--green)" : "var(--amber)"; }
-  else if (status && status.state === "cap reached") { label = "Done for today (limit reached)"; color = "var(--amber)"; }
-  else { label = "Idle, next start within the hour"; color = "var(--off)"; }
-  $("#stateText").textContent = label;
-  const lamp = $("#lamp"); lamp.style.background = color; lamp.style.color = color; lamp.classList.toggle("on", color !== "var(--off)");
-
-  const meta = [];
-  if (status) {
-    if (status.project) meta.push(["Project", status.project]);
-    if (status.task) meta.push(["Task", status.task]);
-    if (status.step) meta.push(["Now", status.step]);
-    if (status.tests) meta.push(["Tests", status.tests]);
-    if (status.next) meta.push(["Next", status.next]);
-    meta.push(["Updated", ago(status.updated)]);
-  } else meta.push(["Status", "No status yet. The next run will publish one."]);
-  meta.push(["Heartbeat", lock ? ago(lock.trim()) : "no run active"]);
-  $("#meta").innerHTML = meta.map(([k, v]) => `<dt>${k}</dt><dd>${escapeHtml(String(v))}</dd>`).join("");
-
-  const today = (usage && usage[istToday()]) || 0, capMin = cap * 60;
-  $("#barFill").style.width = `${Math.min(100, today / capMin * 100)}%`;
-  $("#barLabel").textContent = `Today: ${Math.floor(today / 60)} h ${today % 60} min of ${cap} h`;
-
-  document.querySelectorAll(".switch").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === mode && !(pauseUntil && pauseUntil > istStamp(istNow()) && mode !== "paused"))));
-  $("#pauseNote").textContent = pauseUntil && pauseUntil > istStamp(istNow()) ? `Timed pause until ${pauseUntil.replace("T", " ")} IST, then back to "${mode}".` : "";
-  capDraft = cap; $("#capVal").textContent = cap;
-
-  const waiting = issues.map(i => `<li><a href="${i.html_url}" target="_blank" rel="noopener">#${i.number} ${escapeHtml(i.title)}</a><br><span class="hint">${i.labels.map(l => l.name).join(", ")}, opened ${ago(i.created_at)}</span></li>`);
-  $("#waiting").innerHTML = waiting.length ? waiting.join("") : `<li>Nothing. It doesn't need you right now.</li>`;
-
-  const entries = (runlog || "").split("\n").filter(l => l.startsWith("- ")).slice(-5).reverse();
-  $("#log").innerHTML = entries.map(e => `<li>${escapeHtml(e.slice(2, 420))}${e.length > 420 ? "…" : ""}</li>`).join("") || "<li>No runs logged yet.</li>";
-  $("#refreshed").textContent = new Date().toLocaleTimeString();
-}
-const escapeHtml = s => s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-
-async function load() {
-  try {
-    const [st, ctrl, us, lock, log, iss] = await Promise.all([
-      readFile("autopilot/status.json"), readFile("autopilot/control.yml"), readFile("autopilot/usage.json"),
-      readFile("autopilot/LOCK"), readFile("autopilot/runs/RUNLOG.md"),
-      gh(`/issues?state=open&per_page=30`).then(r => r.ok ? r.json() : [])
-    ]);
-    control = ctrl;
-    const parse = f => { try { return f ? JSON.parse(f.text) : null; } catch { return null; } };
-    const issues = iss.filter(i => !i.pull_request && i.labels.some(l => ["gate", "needs-you"].includes(l.name)));
-    render(parse(st), ctrl ? ctrl.text : "", parse(us), lock && lock.text, log && log.text, issues);
-  } catch (e) { if (e.message !== "401") toast(`Couldn't load: ${e.message}`); }
+/* ---------- render ---------- */
+function renderStatus(){
+  const {status,ctrl,usage,lock}=data;
+  const mode=field(ctrl,"mode")||"running", pu=field(ctrl,"pause_until"), cap=Number(field(ctrl,"daily_cap_hours")||5);
+  const timed=pu&&pu>istStamp(istNow()), paused=mode==="paused"||timed;
+  const alive=lock?(Date.now()-new Date(lock.trim()))/6e4<30:false;
+  let label,c,pulse=false;
+  if(paused&&alive){label="Stopping after this step";c="var(--amber)"}
+  else if(paused){label=timed&&mode!=="paused"?`Paused until ${pu.slice(11)}`:"Stopped";c="var(--red)"}
+  else if(alive){label={light:"Running light","finish-then-pause":"Finishing its task"}[mode]||"Running";c=mode==="running"?"var(--green)":"var(--amber)";pulse=true}
+  else if(status&&status.state==="cap reached"){label="Done for today";c="var(--amber)"}
+  else{label="Idle, restarts within the hour";c="var(--off)"}
+  $("#stateText").textContent=label;
+  const L=$("#lamp");L.style.background=c;L.style.setProperty("--lc",c);L.classList.toggle("lit",c!=="var(--off)");L.classList.toggle("pulse",pulse);
+  const rows=[];
+  if(status){[["Project",status.project],["Task",status.task],["Now",status.step],["Tests",status.tests],["Next",status.next]].forEach(r=>r[1]&&rows.push(r));rows.push(["Updated",ago(status.updated)])}
+  else rows.push(["Status","Nothing published yet. The next run will."]);
+  rows.push(["Heartbeat",lock?ago(lock.trim()):"no run active"]);
+  $("#meta").innerHTML=rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
+  const today=(usage&&usage[istDay(istNow())])||0;
+  $("#fill").style.width=`${Math.min(100,today/(cap*60)*100)}%`;
+  $("#gaugeText").textContent=`Today ${Math.floor(today/60)} h ${today%60} min of ${cap} h`;
+  $$(".switch").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===mode&&!(timed&&mode!=="paused"))));
+  $("#pauseNote").textContent=timed?`Paused until ${pu.replace("T"," ")} IST, then back to ${({running:"full speed",light:"light","finish-then-pause":"finish, then stop",paused:"stopped"})[mode]}.`:"";
+  const ack=$("#ack");
+  if(expectSha&&data.ctrlSha===expectSha){
+    if(status&&status.control_sha===expectSha){ack.textContent="✓ The autopilot has seen your latest change.";ack.className="ack ok"}
+    else{ack.textContent=alive?"Sent. Waiting for the autopilot to pick it up (checks every 5 minutes).":"Sent. It applies when the next run starts.";ack.className="ack"}
+  }else{ack.textContent="";ack.className="ack"}
+  capDraft=cap;$("#capVal").textContent=cap;
+  if(document.activeElement!==$("#quiet"))$("#quiet").value=(field(ctrl,"quiet_hours")||"[]").replace(/[\[\]"]/g,"").replace(/,\s*/g,", ");
+  $("#refreshed").textContent=`Updated ${new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}`;
 }
 
-function showSetup() { $("#setup").hidden = false; $("#app").hidden = true; }
-function showApp() { $("#setup").hidden = true; $("#app").hidden = false; $("#repoName").textContent = `${OWNER}/${REPO}`; load(); }
+function renderAttention(){
+  const items=data.issues.filter(i=>i.labels.some(l=>["gate","needs-you"].includes(l.name)));
+  const b=$("#attnCount");b.hidden=!items.length;b.textContent=items.length;
+  if(!items.length){$("#attn").innerHTML=`<div class="empty">Nothing needs you right now. Approvals and phone tests will appear here.</div>`;return}
+  $("#attn").innerHTML=items.map(i=>{
+    const names=i.labels.map(l=>l.name), gate=names.includes("gate");
+    const kind=gate?`Approval: ${names.filter(n=>!["gate"].includes(n)).join(", ")||"gate"}`:"Needs you: test or answer";
+    const cs=(data.comments[i.number]||[]).slice(-3).map(c=>`<p><b>${c.performed_via_github_app?"Autopilot":"You"}</b> · ${ago(c.created_at)}<br>${esc(c.body).slice(0,500)}</p>`).join("");
+    return`<article class="item ${gate?"urgent":""}">
+      <span class="kind">${esc(kind)}, opened ${ago(i.created_at)}</span>
+      <h3><a href="${i.html_url}" target="_blank" rel="noopener">#${i.number} ${esc(i.title)}</a></h3>
+      <div class="md">${md(i.body)}</div>
+      ${cs?`<div class="comments">${cs}</div>`:""}
+      <div class="actions">
+        ${gate?`<button class="btn go" data-approve="${i.number}">Approve</button><button class="btn stop" data-reject="${i.number}">Reject…</button>`:""}
+        <button class="btn" data-reply="${i.number}">${gate?"Ask for changes…":"Reply…"}</button>
+      </div>
+      <div class="replybox" id="rb-${i.number}" hidden style="margin-top:10px">
+        <textarea placeholder="${gate?"What should change? (for Reject: the reason)":"Your answer, test result or link"}"></textarea>
+        <p><button class="btn ink" data-send="${i.number}">Send</button></p>
+      </div></article>`}).join("");
+}
 
-$("#saveToken").onclick = () => { token = $("#token").value.trim(); if (!token) return; localStorage.setItem(tokenKey, token); showApp(); };
-$("#forget").onclick = () => { localStorage.removeItem(tokenKey); token = ""; showSetup(); };
-$("#refresh").onclick = load;
-document.querySelectorAll(".switch").forEach(b => b.onclick = () => {
-  const names = { running: "Full speed", light: "Light", "finish-then-pause": "Finish, then stop", paused: "Stop" };
-  writeControl({ mode: b.dataset.mode, pause_until: '""' }, `Panel: mode set to ${names[b.dataset.mode]}`);
+function renderProjects(){
+  const ps=(data.status&&data.status.projects)||[];
+  $("#projects").innerHTML=ps.length?ps.map(p=>{
+    const ci=p.ci==="green"?"var(--green)":p.ci==="red"?"var(--red)":p.ci==="running"?"var(--amber)":"var(--off)";
+    const prs=(p.open_prs||[]).map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">PR #${x.number} ${esc(x.title)}</a>`).join("<br>");
+    return`<div class="proj"><div><h3>${esc(p.name||p.slug)}</h3>
+      <div class="small muted">${esc(p.repo||"")}</div>
+      <p style="margin:6px 0">${p.next?`<b>Next:</b> ${esc(p.next)}`:""}${p.blocked_on?`<br><b>Waiting on:</b> ${esc(p.blocked_on)}`:""}</p>
+      ${p.ci?`<span class="ci"><i style="background:${ci}"></i>CI ${esc(p.ci)}</span>`:""}${prs?`<p class="small" style="margin:6px 0 0">${prs}</p>`:""}</div>
+      <span class="phase">${esc(p.phase||"")}</span></div>`}).join("")
+    :`<div class="empty">The project list appears after the next run publishes it.</div>`;
+  $("#maps").innerHTML=data.maps.length?data.maps.map(s=>`<button class="chip" data-map="${esc(s)}">Open ${esc(s)} map</button>`).join(""):`<span class="small muted">No maps yet.</span>`;
+}
+
+function renderMessages(){
+  const ms=data.allInstr;
+  $("#msgs").innerHTML=ms.length?ms.slice(0,8).map(i=>`<li><a href="${i.html_url}" target="_blank" rel="noopener">${esc(i.title)}</a><br>
+    <span class="small muted">${i.state==="closed"?"Done":"Waiting to be picked up"} · sent ${ago(i.created_at)}${i.comments?` · ${i.comments} repl${i.comments>1?"ies":"y"}`:""}</span></li>`).join("")
+    :`<li class="muted">No messages yet.</li>`;
+}
+
+function renderActivity(){
+  const u=data.usage||{}, cap=Number(field(data.ctrl,"daily_cap_hours")||5)*60, days=[];
+  for(let k=6;k>=0;k--){const d=new Date(istNow().getTime()-k*864e5);days.push([istDay(d),d])}
+  const max=Math.max(cap,...days.map(([k])=>u[k]||0));let total=0;
+  $("#week").innerHTML=days.map(([k,d],i)=>{const m=u[k]||0;total+=m;return`<div class="day ${i===6?"today":""}" title="${Math.floor(m/60)} h ${m%60} min">
+    <span class="b" style="height:${Math.max(2,m/max*100)}%"></span>${d.toLocaleDateString([], {weekday:"short", timeZone:"UTC"})}</div>`}).join("");
+  $("#weekText").textContent=`${Math.floor(total/60)} h ${total%60} min this week. Daily limit ${cap/60} h.`;
+  const entries=(data.runlog||"").split("\n").filter(l=>l.startsWith("- ")).slice(-8).reverse();
+  $("#log").innerHTML=entries.map(e=>`<li>${esc(e.slice(2,520))}${e.length>520?"…":""}</li>`).join("")||`<li class="muted">No runs logged yet.</li>`;
+}
+
+/* ---------- load ---------- */
+async function load(){
+  try{
+    const [st,ctrl,us,lock,log,open,instr,mapsDir]=await Promise.all([
+      file("autopilot/status.json"),file("autopilot/control.yml"),file("autopilot/usage.json"),file("autopilot/LOCK"),file("autopilot/runs/RUNLOG.md"),
+      gh("/issues?state=open&per_page=50").then(r=>r.ok?r.json():[]),
+      gh("/issues?state=all&labels=instruction&per_page=10").then(r=>r.ok?r.json():[]),
+      gh("/contents/autopilot/research").then(r=>r.ok?r.json():[])]);
+    const issues=open.filter(i=>!i.pull_request);
+    const attn=issues.filter(i=>i.labels.some(l=>["gate","needs-you"].includes(l.name)));
+    const comments={};await Promise.all(attn.map(async i=>{if(i.comments){const r=await gh(`/issues/${i.number}/comments?per_page=20`);comments[i.number]=r.ok?await r.json():[]}}));
+    data={status:json(st),ctrl:ctrl?ctrl.text:"",ctrlSha:ctrl?ctrl.sha:"",usage:json(us),lock:lock&&lock.text,runlog:log&&log.text,issues,comments,
+      allInstr:instr.filter(i=>!i.pull_request),maps:Array.isArray(mapsDir)?mapsDir.filter(d=>d.type==="dir").map(d=>d.name):[]};
+    renderStatus();renderAttention();renderProjects();renderMessages();renderActivity();
+  }catch(e){if(e.message!=="401")toast(`Couldn't load: ${e.message}`)}
+}
+
+/* ---------- events ---------- */
+function showSetup(){$("#setup").hidden=false;$("#app").hidden=true}
+function showApp(){$("#setup").hidden=true;$("#app").hidden=false;$("#repoLink").textContent=`${OWNER}/${REPO}`;$("#repoLink").href=`https://github.com/${OWNER}/${REPO}`;load()}
+$("#saveToken").onclick=()=>{token=$("#token").value.trim();if(token){localStorage.setItem(KEY,token);showApp()}};
+$("#forget").onclick=()=>{localStorage.removeItem(KEY);token="";showSetup()};
+$("#refresh").onclick=load;
+$$(".tab").forEach(t=>t.onclick=()=>{$$(".tab").forEach(x=>{x.setAttribute("aria-selected",String(x===t));$("#"+x.getAttribute("aria-controls")).hidden=x!==t})});
+const NAMES={running:"Full speed",light:"Light","finish-then-pause":"Finish, then stop",paused:"Stop"};
+$$(".switch").forEach(b=>b.onclick=()=>writeControl({mode:b.dataset.mode,pause_until:'""'},`Mode set to ${NAMES[b.dataset.mode]}`));
+$$("[data-hours]").forEach(b=>b.onclick=()=>{const u=istStamp(new Date(istNow().getTime()+b.dataset.hours*36e5));writeControl({pause_until:`"${u}"`},`Paused until ${u.slice(11)} IST`)});
+$("#resume").onclick=()=>{const m=field(data.ctrl,"mode");writeControl({pause_until:'""',mode:m==="paused"?"running":m},"Resumed")};
+$("#capDown").onclick=()=>{capDraft=Math.max(1,capDraft-1);$("#capVal").textContent=capDraft};
+$("#capUp").onclick=()=>{capDraft=Math.min(24,capDraft+1);$("#capVal").textContent=capDraft};
+$("#saveSettings").onclick=()=>{
+  const ranges=$("#quiet").value.split(/[,\s]+/).filter(Boolean);
+  if(ranges.some(r=>!/^\d{1,2}-\d{1,2}$/.test(r))){toast('Write quiet hours like "18-23, 1-6".');return}
+  writeControl({daily_cap_hours:capDraft,quiet_hours:JSON.stringify(ranges)},`Daily limit ${capDraft} h, quiet hours ${ranges.join(", ")||"none"}`)};
+document.addEventListener("click",async e=>{
+  const t=e.target.closest("button");if(!t)return;
+  if(t.dataset.approve){if(confirm(`Approve #${t.dataset.approve}?`))comment(t.dataset.approve,"/approve","Approved")}
+  if(t.dataset.reject||t.dataset.reply){const n=t.dataset.reject||t.dataset.reply,box=$(`#rb-${n}`);box.hidden=false;box.dataset.reject=t.dataset.reject?"1":"";box.querySelector("textarea").focus()}
+  if(t.dataset.send){const n=t.dataset.send,box=$(`#rb-${n}`),txt=box.querySelector("textarea").value.trim();if(!txt)return;
+    comment(n,box.dataset.reject?`/reject ${txt}`:txt,box.dataset.reject?"Rejected, with your reason":"Reply sent")}
+  if(t.dataset.preset){$("#msgText").value=t.dataset.preset;$("#msgText").focus()}
+  if(t.dataset.map){toast("Opening the code map…");const r=await gh(`/contents/autopilot/research/${t.dataset.map}/graph/graph.html`,{headers:{Accept:"application/vnd.github.raw"}});
+    if(!r.ok){toast("No map for this project yet.");return}
+    const url=URL.createObjectURL(new Blob([await r.text()],{type:"text/html"}));window.open(url,"_blank")}
 });
-document.querySelectorAll("[data-hours]").forEach(b => b.onclick = () => {
-  const until = istStamp(new Date(istNow().getTime() + Number(b.dataset.hours) * 3600e3));
-  writeControl({ pause_until: `"${until}"` }, `Panel: paused until ${until.replace("T", " ")} IST`);
-});
-$("#resumeNow").onclick = () => writeControl({ pause_until: '""', mode: field(control.text, "mode") === "paused" ? "running" : field(control.text, "mode") }, "Panel: resumed");
-$("#capDown").onclick = () => { capDraft = Math.max(1, capDraft - 1); $("#capVal").textContent = capDraft; };
-$("#capUp").onclick = () => { capDraft = Math.min(24, capDraft + 1); $("#capVal").textContent = capDraft; };
-$("#capSave").onclick = () => writeControl({ daily_cap_hours: capDraft }, `Panel: daily limit set to ${capDraft} h`);
+$("#sendMsg").onclick=async()=>{
+  const body=$("#msgText").value.trim();if(!body)return;
+  const title=body.split("\n")[0].slice(0,80);
+  const r=await gh("/issues",{method:"POST",body:JSON.stringify({title,body,labels:["instruction"]})});
+  if(r.ok){$("#msgText").value="";toast("Sent. The autopilot will reply on the thread within about 5 minutes.");load()}
+  else toast(`Couldn't send: GitHub answered ${r.status}. The token needs Issues: read and write.`)};
 
-token ? showApp() : showSetup();
-setInterval(() => { if (token && !document.hidden) load(); }, 60000);
+token?showApp():showSetup();
+setInterval(()=>{if(token&&!document.hidden)load()},45000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&token)load()});
 </script>
 </body>
 </html>
