@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#C9CDC6">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://unpkg.com/vis-network@9.1.6/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://api.github.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>Autopilot</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -104,6 +108,17 @@ textarea,input[type=text],input[type=password]{width:100%;padding:10px 12px;bord
 textarea{min-height:84px;resize:vertical}
 .empty{padding:22px;border:2px dashed var(--panel-3);border-radius:12px;color:var(--ink-2)}
 
+/* ideas */
+.chip[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.idea{border:2px solid var(--panel-3);border-radius:14px;padding:16px 18px;margin-bottom:16px;background:#D3D7CF}
+.idea h3{font-size:23px;line-height:1.15}
+.idea .one{margin:6px 0 10px;font-size:16px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:0 0 4px}
+.facts div{background:var(--panel-2);border-radius:9px;padding:7px 10px}
+.facts dt{font-size:12.5px;color:var(--ink-2)} .facts dd{margin:0;font-weight:600;font-size:14.5px}
+.idea details{margin-top:10px} .idea summary{cursor:pointer;font-weight:600}
+.idea .md h4{font:700 18px var(--placard);margin:14px 0 2px}
+.decided{margin-top:10px;font-size:14px;font-weight:600;color:var(--green)}
 /* projects */
 .proj{display:grid;grid-template-columns:1fr auto;gap:4px 14px;padding:14px 0;border-bottom:2px solid var(--panel-3)}
 .proj .phase{font:600 16px var(--placard);padding:2px 10px;border-radius:999px;background:var(--ink);color:var(--panel);align-self:start}
@@ -173,6 +188,7 @@ ul.log li{padding:10px 0;border-bottom:1px solid var(--panel-3);font-size:14.5px
   <section aria-label="Details">
     <nav class="tabs" role="tablist">
       <button class="tab" role="tab" aria-selected="true" aria-controls="p-attn" id="t-attn">Inbox <span class="badge" id="attnCount" hidden>0</span></button>
+      <button class="tab" role="tab" aria-selected="false" aria-controls="p-ideas" id="t-ideas">Ideas <span class="badge" id="ideaCount" hidden>0</span></button>
       <button class="tab" role="tab" aria-selected="false" aria-controls="p-proj" id="t-proj">Projects</button>
       <button class="tab" role="tab" aria-selected="false" aria-controls="p-msg" id="t-msg">Message</button>
       <button class="tab" role="tab" aria-selected="false" aria-controls="p-act" id="t-act">Activity</button>
@@ -180,6 +196,16 @@ ul.log li{padding:10px 0;border-bottom:1px solid var(--panel-3);font-size:14.5px
     </nav>
 
     <div role="tabpanel" id="p-attn" aria-labelledby="t-attn"><div id="attn"></div></div>
+
+    <div role="tabpanel" id="p-ideas" aria-labelledby="t-ideas" hidden>
+      <div class="chips" id="ideaFilters" role="group" aria-label="Show ideas">
+        <button class="chip" data-ifilter="new" aria-pressed="true">To review</button>
+        <button class="chip" data-ifilter="approved">Approved</button>
+        <button class="chip" data-ifilter="later">Saved for later</button>
+        <button class="chip" data-ifilter="rejected">Rejected</button>
+      </div>
+      <div id="ideas" style="margin-top:16px"></div>
+    </div>
 
     <div role="tabpanel" id="p-proj" aria-labelledby="t-proj" hidden>
       <div id="projects"></div>
@@ -239,8 +265,9 @@ function ago(iso){if(!iso)return"unknown";const m=Math.round((Date.now()-new Dat
 function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("show");clearTimeout(e._h);e._h=setTimeout(()=>e.classList.remove("show"),3600)}
 const field=(t,k)=>{const m=(t||"").match(new RegExp(`^${k}:\\s*(.*)$`,"m"));return m?m[1].trim().replace(/^"(.*)"$/,"$1"):""};
 const setField=(t,k,v)=>new RegExp(`^${k}:`,"m").test(t)?t.replace(new RegExp(`^${k}:.*$`,"m"),`${k}: ${v}`):t+`\n${k}: ${v}\n`;
-function md(s){ // small, safe markdown subset
-  const blocks=esc(s||"").replace(/\r/g,"").split(/\n```[^\n]*\n([\s\S]*?)\n```/);
+function md(s){return mdE(esc(s||""))}
+function mdE(src){ // src is already escaped
+  const blocks=src.replace(/\r/g,"").split(/\n```[^\n]*\n([\s\S]*?)\n```/);
   return blocks.map((b,i)=>{
     if(i%2)return`<pre><code>${b}</code></pre>`;
     return b.split(/\n{2,}/).map(p=>{
@@ -248,7 +275,7 @@ function md(s){ // small, safe markdown subset
         .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
       const lines=p.split("\n").filter(l=>l.trim());if(!lines.length)return"";
       if(lines.every(l=>/^\s*[-*] /.test(l)))return`<ul>${lines.map(l=>`<li>${inline(l.replace(/^\s*[-*] /,""))}</li>`).join("")}</ul>`;
-      if(/^#{1,4} /.test(p))return`<p><b>${inline(p.replace(/^#+ /,""))}</b></p>`;
+      if(/^#{1,4} /.test(p)){const [h,...rest]=p.split("\n");return`<h4>${inline(h.replace(/^#+ /,""))}</h4>`+(rest.length?mdE(rest.join("\n")):"")}
       return`<p>${inline(p).replace(/\n/g,"<br>")}</p>`}).join("")}).join("");
 }
 
@@ -333,6 +360,40 @@ function renderAttention(){
       </div></article>`}).join("");
 }
 
+let ideaFilter="new", openCards={};
+function ownerDecision(n){
+  const cs=(data.ideaComments[n]||[]).filter(c=>!c.performed_via_github_app);
+  const last=cs[cs.length-1]; if(!last)return null;
+  const m=last.body.match(/^\/(approve|later|reject)\b/); return m?m[1]:"comment";
+}
+function renderIdeas(){
+  const all=data.ideas||[], fresh=all.filter(i=>i.status==="new"&&!["approve","later","reject"].includes(ownerDecision(i.issue)));
+  const b=$("#ideaCount");b.hidden=!fresh.length;b.textContent=fresh.length;
+  $$("[data-ifilter]").forEach(c=>{const n=all.filter(i=>i.status===c.dataset.ifilter).length;c.setAttribute("aria-pressed",String(c.dataset.ifilter===ideaFilter));c.textContent=c.textContent.replace(/ \(\d+\)$/,"")+` (${n})`});
+  const list=all.filter(i=>i.status===ideaFilter);
+  if(!list.length){$("#ideas").innerHTML=`<div class="empty">${ideaFilter==="new"?"No new ideas right now. The ideas helper adds one at a time while projects are being built.":"Nothing here yet."}</div>`;return}
+  const said={approve:"You approved this. It joins the build queue at the next check.",later:"You saved this for later.",reject:"You rejected this. It's filed with your reason.",comment:"You suggested changes. A revised card will come back here."};
+  $("#ideas").innerHTML=list.map(i=>{
+    const dec=ownerDecision(i.issue);
+    const facts=[["Helps others",i.impact],["CV value",i.cv],["Effort",i.effort],["Needs from you",i.needs_you],["Council",i.council]].filter(f=>f[1]);
+    return`<article class="idea" id="idea-${esc(i.slug)}"><h3>${esc(i.title)}</h3><p class="one">${esc(i.oneliner)}</p>
+      <dl class="facts">${facts.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
+      <details data-card="${esc(i.slug)}" ${openCards[i.slug]?"open":""}><summary>Read the full idea</summary><div class="md" id="card-${esc(i.slug)}">${openCards[i.slug]||"Loading…"}</div></details>
+      ${dec?`<p class="decided">${said[dec]}</p>`:""}
+      <div class="actions">
+        ${i.status!=="approved"?`<button class="btn go" data-iact="approve" data-n="${i.issue}">Approve</button>`:""}
+        ${i.status!=="later"?`<button class="btn" data-iact="later" data-n="${i.issue}">Save for later</button>`:""}
+        ${i.status!=="rejected"?`<button class="btn stop" data-iact="reject" data-n="${i.issue}">Reject…</button>`:""}
+        <button class="btn" data-iact="change" data-n="${i.issue}">Suggest changes…</button>
+      </div>
+      <div class="replybox" id="ib-${i.issue}" hidden style="margin-top:10px"><textarea></textarea>
+        <p><button class="btn ink" data-isend="${i.issue}">Send</button></p></div></article>`}).join("");
+}
+document.addEventListener("toggle",async e=>{
+  const d=e.target; if(!d.dataset||!d.dataset.card||!d.open||openCards[d.dataset.card])return;
+  const f=await file(`ideas/${d.dataset.card}.md`); openCards[d.dataset.card]=f?md(f.text.replace(/^# .*\n/,"")):"Card not found.";
+  $(`#card-${d.dataset.card}`).innerHTML=openCards[d.dataset.card];
+},true);
 function renderProjects(){
   const ps=(data.status&&data.status.projects)||[];
   $("#projects").innerHTML=ps.length?ps.map(p=>{
@@ -368,17 +429,21 @@ function renderActivity(){
 /* ---------- load ---------- */
 async function load(){
   try{
-    const [st,ctrl,us,lock,log,open,instr,mapsDir]=await Promise.all([
+    const [st,ctrl,us,lock,log,open,instr,mapsDir,ideasF,ideaIssues]=await Promise.all([
       file("autopilot/status.json"),file("autopilot/control.yml"),file("autopilot/usage.json"),file("autopilot/LOCK"),file("autopilot/runs/RUNLOG.md"),
       gh("/issues?state=open&per_page=50").then(r=>r.ok?r.json():[]),
       gh("/issues?state=all&labels=instruction&per_page=10").then(r=>r.ok?r.json():[]),
-      gh("/contents/autopilot/research").then(r=>r.ok?r.json():[])]);
+      gh("/contents/autopilot/research").then(r=>r.ok?r.json():[]),
+      file("ideas/index.json"),
+      gh("/issues?state=all&labels=idea&per_page=50").then(r=>r.ok?r.json():[])]);
     const issues=open.filter(i=>!i.pull_request);
     const attn=issues.filter(i=>i.labels.some(l=>["gate","needs-you"].includes(l.name)));
     const comments={};await Promise.all(attn.map(async i=>{if(i.comments){const r=await gh(`/issues/${i.number}/comments?per_page=20`);comments[i.number]=r.ok?await r.json():[]}}));
     data={status:json(st),ctrl:ctrl?ctrl.text:"",ctrlSha:ctrl?ctrl.sha:"",usage:json(us),lock:lock&&lock.text,runlog:log&&log.text,issues,comments,
-      allInstr:instr.filter(i=>!i.pull_request),maps:Array.isArray(mapsDir)?mapsDir.filter(d=>d.type==="dir").map(d=>d.name):[]};
-    renderStatus();renderAttention();renderProjects();renderMessages();renderActivity();
+      allInstr:instr.filter(i=>!i.pull_request),maps:Array.isArray(mapsDir)?mapsDir.filter(d=>d.type==="dir").map(d=>d.name):[],
+      ideas:(json(ideasF)||{ideas:[]}).ideas,ideaIssues:Object.fromEntries(ideaIssues.map(i=>[i.number,i])),ideaComments:{}};
+    await Promise.all(Object.values(data.ideaIssues).filter(i=>i.comments).map(async i=>{const r=await gh(`/issues/${i.number}/comments?per_page=30`);data.ideaComments[i.number]=r.ok?await r.json():[]}));
+    renderStatus();renderAttention();renderIdeas();renderProjects();renderMessages();renderActivity();
   }catch(e){if(e.message!=="401")toast(`Couldn't load: ${e.message}`)}
 }
 
@@ -405,6 +470,14 @@ document.addEventListener("click",async e=>{
   if(t.dataset.reject||t.dataset.reply){const n=t.dataset.reject||t.dataset.reply,box=$(`#rb-${n}`);box.hidden=false;box.dataset.reject=t.dataset.reject?"1":"";box.querySelector("textarea").focus()}
   if(t.dataset.send){const n=t.dataset.send,box=$(`#rb-${n}`),txt=box.querySelector("textarea").value.trim();if(!txt)return;
     comment(n,box.dataset.reject?`/reject ${txt}`:txt,box.dataset.reject?"Rejected, with your reason":"Reply sent")}
+  if(t.dataset.ifilter){ideaFilter=t.dataset.ifilter;renderIdeas()}
+  if(t.dataset.iact){const n=t.dataset.n,a=t.dataset.iact;
+    if(a==="approve")comment(n,"/approve","Approved. It joins the build queue");
+    if(a==="later")comment(n,"/later","Saved for later");
+    if(a==="reject"||a==="change"){const box=$(`#ib-${n}`);box.hidden=false;box.dataset.mode=a;const ta=box.querySelector("textarea");
+      ta.placeholder=a==="reject"?"Why not? (this teaches it what you don't want)":"What should change? e.g. make it Android-first, smaller scope, add X";ta.focus()}}
+  if(t.dataset.isend){const n=t.dataset.isend,box=$(`#ib-${n}`),txt=box.querySelector("textarea").value.trim();if(!txt)return;
+    comment(n,box.dataset.mode==="reject"?`/reject ${txt}`:txt,box.dataset.mode==="reject"?"Rejected, with your reason":"Change request sent")}
   if(t.dataset.preset){$("#msgText").value=t.dataset.preset;$("#msgText").focus()}
   if(t.dataset.map){toast("Opening the code map…");const r=await gh(`/contents/autopilot/research/${t.dataset.map}/graph/graph.html`,{headers:{Accept:"application/vnd.github.raw"}});
     if(!r.ok){toast("No map for this project yet.");return}
