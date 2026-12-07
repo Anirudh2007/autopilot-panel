@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Autopilot panel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --panel:#C9CDC6;      /* overhead-panel grey */
+    --panel-deep:#B3B8B0;
+    --ink:#22262A;        /* placard ink */
+    --screen:#1E2A2C;     /* display glass */
+    --screen-text:#D7F0E4;
+    --green:#3E9B62; --amber:#E2A13A; --red:#C2493E; --off:#6E7570;
+    --radius-switch:10px;
+  }
+  *{box-sizing:border-box}
+  html{background:var(--panel);color:var(--ink)}
+  body{margin:0;font:400 16px/1.5 "IBM Plex Sans",system-ui,sans-serif;
+    background:
+      radial-gradient(circle at 14px 14px,#9DA39B 1.6px,transparent 2.2px) 0 0/100% 100% no-repeat,
+      radial-gradient(circle at calc(100% - 14px) 14px,#9DA39B 1.6px,transparent 2.2px) 0 0/100% 100% no-repeat,
+      var(--panel);}
+  main{max-width:720px;margin:0 auto;padding:28px 18px 60px}
+  h1,h2{font-family:"Barlow Condensed",sans-serif;font-weight:700;letter-spacing:.02em;margin:0}
+  h1{font-size:clamp(34px,7vw,52px);line-height:1}
+  h2{font-size:22px;margin-bottom:10px}
+  .sub{margin:6px 0 22px;color:#4A5049;max-width:60ch}
+  section{margin-top:26px}
+
+  /* the display: what the autopilot is doing */
+  .screen{background:var(--screen);color:var(--screen-text);border-radius:14px;padding:18px 20px 20px;
+    box-shadow:inset 0 0 0 3px #11181A, inset 0 8px 24px rgba(0,0,0,.45), 0 1px 0 #E6E9E3;}
+  .state{display:flex;align-items:center;gap:14px;font-family:"Barlow Condensed",sans-serif;font-size:clamp(30px,6vw,40px);font-weight:600;line-height:1.1}
+  .lamp{width:20px;height:20px;border-radius:50%;background:var(--off);flex:none;box-shadow:0 0 0 3px #11181A}
+  .lamp.on{box-shadow:0 0 0 3px #11181A,0 0 16px currentColor}
+  .meta{margin-top:12px;display:grid;grid-template-columns:auto 1fr;gap:4px 16px;font-size:15px}
+  .meta dt{color:#8FB3A4}.meta dd{margin:0;overflow-wrap:anywhere}
+  .bar{margin-top:16px;height:10px;border-radius:5px;background:#0F1617;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:var(--screen-text);transition:width .6s}
+  .barlabel{font-size:14px;margin-top:6px;color:#8FB3A4}
+
+  /* mode switches: the one bold thing */
+  .modes{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  @media (max-width:560px){.modes{grid-template-columns:repeat(2,1fr)}}
+  .switch{appearance:none;border:0;cursor:pointer;border-radius:var(--radius-switch);padding:14px 10px 12px;
+    background:linear-gradient(#3A3F44,#2B3034);color:#E9ECE6;text-align:left;
+    box-shadow:0 4px 0 #15181B,0 6px 10px rgba(0,0,0,.25);transition:transform .08s, box-shadow .08s;}
+  .switch:active{transform:translateY(3px);box-shadow:0 1px 0 #15181B}
+  .switch .led{display:block;height:6px;border-radius:3px;background:#4A5157;margin-bottom:12px}
+  .switch[aria-pressed="true"] .led{background:var(--c);box-shadow:0 0 12px var(--c)}
+  .switch b{display:block;font:600 22px/1 "Barlow Condensed",sans-serif}
+  .switch span{display:block;font-size:13px;color:#B9C0BA;margin-top:6px;line-height:1.35}
+  .switch:focus-visible,.btn:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
+  .hint{font-size:14px;color:#4A5049;margin-top:10px}
+
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .btn{appearance:none;border:2px solid var(--ink);background:transparent;color:var(--ink);border-radius:8px;
+    padding:8px 14px;font:600 15px "IBM Plex Sans",sans-serif;cursor:pointer}
+  .btn:hover{background:var(--panel-deep)}
+  .btn.solid{background:var(--ink);color:var(--panel)}
+  .cap{display:flex;align-items:center;gap:8px}
+  .cap output{font:700 28px "Barlow Condensed",sans-serif;min-width:3ch;text-align:center}
+  ul.list{list-style:none;padding:0;margin:0}
+  ul.list li{padding:10px 0;border-bottom:1px solid var(--panel-deep)}
+  ul.list a{color:var(--ink);font-weight:600}
+  .log li{font-size:14px;color:#33382F}
+  input[type=password]{width:100%;max-width:440px;padding:10px 12px;border:2px solid var(--ink);border-radius:8px;
+    background:#E4E7E1;font:15px "IBM Plex Sans",sans-serif}
+  .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--panel);
+    padding:10px 16px;border-radius:8px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
+  .toast.show{opacity:1}
+  details summary{cursor:pointer;font-weight:600}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Autopilot</h1>
+  <p class="sub">See what your autopilot is doing and tell it what to do next. Changes reach it within about 20 minutes.</p>
+
+  <div id="setup" hidden>
+    <h2>Connect to GitHub</h2>
+    <p>Paste a fine-grained token that can read and write only your <b>autopilot</b> repo. It stays in this browser.</p>
+    <input id="token" type="password" autocomplete="off" placeholder="github_pat_…">
+    <div class="row" style="margin-top:10px"><button class="btn solid" id="saveToken">Connect</button></div>
+  </div>
+
+  <div id="app" hidden>
+    <div class="screen" aria-live="polite">
+      <div class="state"><span class="lamp" id="lamp"></span><span id="stateText">Loading</span></div>
+      <dl class="meta" id="meta"></dl>
+      <div class="bar" aria-hidden="true"><i id="barFill"></i></div>
+      <div class="barlabel" id="barLabel"></div>
+    </div>
+
+    <section>
+      <h2>Mode</h2>
+      <div class="modes" role="group" aria-label="Autopilot mode">
+        <button class="switch" data-mode="running" style="--c:var(--green)"><i class="led"></i><b>Full speed</b><span>Builds until the daily cap</span></button>
+        <button class="switch" data-mode="light" style="--c:var(--amber)"><i class="led"></i><b>Light</b><span>Docs and small fixes only</span></button>
+        <button class="switch" data-mode="finish-then-pause" style="--c:var(--amber)"><i class="led"></i><b>Finish, then stop</b><span>Wraps up the current task</span></button>
+        <button class="switch" data-mode="paused" style="--c:var(--red)"><i class="led"></i><b>Stop</b><span>Saves its work and stops</span></button>
+      </div>
+      <p class="hint" id="pauseNote"></p>
+    </section>
+
+    <section>
+      <h2>Pause for a while</h2>
+      <div class="row">
+        <button class="btn" data-hours="1">1 hour</button>
+        <button class="btn" data-hours="3">3 hours</button>
+        <button class="btn" data-hours="5">5 hours</button>
+        <button class="btn" data-hours="12">12 hours</button>
+        <button class="btn" id="resumeNow">Resume now</button>
+      </div>
+      <p class="hint">It picks up again by itself when the time runs out.</p>
+    </section>
+
+    <section>
+      <h2>Daily limit</h2>
+      <div class="row">
+        <div class="cap"><button class="btn" id="capDown" aria-label="Less">−</button><output id="capVal">5</output><button class="btn" id="capUp" aria-label="More">+</button><span>hours a day</span></div>
+        <button class="btn solid" id="capSave">Save limit</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Waiting on you</h2>
+      <ul class="list" id="waiting"></ul>
+    </section>
+
+    <section>
+      <h2>Recent runs</h2>
+      <ul class="list log" id="log"></ul>
+    </section>
+
+    <section>
+      <details><summary>Connection</summary>
+        <p class="hint">Repo: <span id="repoName"></span>. Last refreshed <span id="refreshed">never</span>.</p>
+        <div class="row"><button class="btn" id="refresh">Refresh now</button><button class="btn" id="forget">Forget token</button></div>
+      </details>
+    </section>
+  </div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const OWNER = "Anirudh2007", REPO = "autopilot", API = `https://api.github.com/repos/${OWNER}/${REPO}`;
+const $ = s => document.querySelector(s);
+const tokenKey = "autopilot_panel_token";
+let token = localStorage.getItem(tokenKey) || "";
+let control = { text: "", sha: "" };
+let capDraft = 5;
+
+const b64decode = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g, "")), c => c.charCodeAt(0)));
+const b64encode = s => { const bytes = new TextEncoder().encode(s); let bin = ""; bytes.forEach(b => bin += String.fromCharCode(b)); return btoa(bin); };
+
+async function gh(path, opts = {}) {
+  const r = await fetch(`${API}${path}`, { ...opts, headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", ...(opts.headers || {}) } });
+  if (r.status === 401) { toast("GitHub rejected the token. Connect again."); showSetup(); throw new Error("401"); }
+  return r;
+}
+async function readFile(path) {
+  const r = await gh(`/contents/${path}`);
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`${path}: ${r.status}`);
+  const j = await r.json();
+  return { text: b64decode(j.content), sha: j.sha };
+}
+const field = (text, key) => { const m = text.match(new RegExp(`^${key}:\\s*(.*)$`, "m")); return m ? m[1].trim().replace(/^"(.*)"$/, "$1") : ""; };
+const setField = (text, key, value) => text.replace(new RegExp(`^${key}:.*$`, "m"), `${key}: ${value}`);
+
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 3500); }
+function ago(iso) {
+  if (!iso) return "unknown";
+  const m = Math.round((Date.now() - new Date(iso)) / 60000);
+  if (m < 1) return "just now"; if (m < 60) return `${m} min ago`;
+  const h = Math.floor(m / 60); return h < 48 ? `${h} h ${m % 60} min ago` : `${Math.floor(h / 24)} days ago`;
+}
+const istNow = () => new Date(Date.now() + 5.5 * 3600e3);
+const istStamp = d => d.toISOString().slice(0, 16);           // d already shifted to IST
+const istToday = () => istNow().toISOString().slice(0, 10);
+
+async function writeControl(changes, message) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const cur = await readFile("autopilot/control.yml");
+    let text = cur.text;
+    for (const [k, v] of Object.entries(changes)) text = setField(text, k, v);
+    const r = await gh(`/contents/autopilot/control.yml`, { method: "PUT", body: JSON.stringify({ message, content: b64encode(text), sha: cur.sha }) });
+    if (r.ok) { toast(message.replace(/^Panel: /, "")); await load(); return; }
+    if (r.status !== 409) { toast(`Couldn't save (GitHub said ${r.status}). Check the token can write to the repo.`); return; }
+  }
+  toast("Someone else changed the settings at the same moment. Try again.");
+}
+
+function render(status, ctrl, usage, lock, runlog, issues) {
+  const mode = field(ctrl, "mode") || "running";
+  const pauseUntil = field(ctrl, "pause_until");
+  const cap = Number(field(ctrl, "daily_cap_hours") || 5);
+  const paused = mode === "paused" || (pauseUntil && pauseUntil > istStamp(istNow()));
+  const lockAge = lock ? (Date.now() - new Date(lock.trim())) / 60000 : Infinity;
+  const alive = lockAge < 30;
+
+  let label, color;
+  if (paused && !alive) { label = pauseUntil && mode !== "paused" ? `Paused until ${pauseUntil.slice(11)} IST` : "Stopped"; color = "var(--red)"; }
+  else if (paused && alive) { label = "Stopping after its current step"; color = "var(--amber)"; }
+  else if (alive) { label = { light: "Running (light)", "finish-then-pause": "Finishing its task" }[mode] || "Running"; color = mode === "running" ? "var(--green)" : "var(--amber)"; }
+  else if (status && status.state === "cap reached") { label = "Done for today (limit reached)"; color = "var(--amber)"; }
+  else { label = "Idle, next start within the hour"; color = "var(--off)"; }
+  $("#stateText").textContent = label;
+  const lamp = $("#lamp"); lamp.style.background = color; lamp.style.color = color; lamp.classList.toggle("on", color !== "var(--off)");
+
+  const meta = [];
+  if (status) {
+    if (status.project) meta.push(["Project", status.project]);
+    if (status.task) meta.push(["Task", status.task]);
+    if (status.step) meta.push(["Now", status.step]);
+    if (status.tests) meta.push(["Tests", status.tests]);
+    if (status.next) meta.push(["Next", status.next]);
+    meta.push(["Updated", ago(status.updated)]);
+  } else meta.push(["Status", "No status yet. The next run will publish one."]);
+  meta.push(["Heartbeat", lock ? ago(lock.trim()) : "no run active"]);
+  $("#meta").innerHTML = meta.map(([k, v]) => `<dt>${k}</dt><dd>${escapeHtml(String(v))}</dd>`).join("");
+
+  const today = (usage && usage[istToday()]) || 0, capMin = cap * 60;
+  $("#barFill").style.width = `${Math.min(100, today / capMin * 100)}%`;
+  $("#barLabel").textContent = `Today: ${Math.floor(today / 60)} h ${today % 60} min of ${cap} h`;
+
+  document.querySelectorAll(".switch").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === mode && !(pauseUntil && pauseUntil > istStamp(istNow()) && mode !== "paused"))));
+  $("#pauseNote").textContent = pauseUntil && pauseUntil > istStamp(istNow()) ? `Timed pause until ${pauseUntil.replace("T", " ")} IST, then back to "${mode}".` : "";
+  capDraft = cap; $("#capVal").textContent = cap;
+
+  const waiting = issues.map(i => `<li><a href="${i.html_url}" target="_blank" rel="noopener">#${i.number} ${escapeHtml(i.title)}</a><br><span class="hint">${i.labels.map(l => l.name).join(", ")}, opened ${ago(i.created_at)}</span></li>`);
+  $("#waiting").innerHTML = waiting.length ? waiting.join("") : `<li>Nothing. It doesn't need you right now.</li>`;
+
+  const entries = (runlog || "").split("\n").filter(l => l.startsWith("- ")).slice(-5).reverse();
+  $("#log").innerHTML = entries.map(e => `<li>${escapeHtml(e.slice(2, 420))}${e.length > 420 ? "…" : ""}</li>`).join("") || "<li>No runs logged yet.</li>";
+  $("#refreshed").textContent = new Date().toLocaleTimeString();
+}
+const escapeHtml = s => s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+async function load() {
+  try {
+    const [st, ctrl, us, lock, log, iss] = await Promise.all([
+      readFile("autopilot/status.json"), readFile("autopilot/control.yml"), readFile("autopilot/usage.json"),
+      readFile("autopilot/LOCK"), readFile("autopilot/runs/RUNLOG.md"),
+      gh(`/issues?state=open&per_page=30`).then(r => r.ok ? r.json() : [])
+    ]);
+    control = ctrl;
+    const parse = f => { try { return f ? JSON.parse(f.text) : null; } catch { return null; } };
+    const issues = iss.filter(i => !i.pull_request && i.labels.some(l => ["gate", "needs-you"].includes(l.name)));
+    render(parse(st), ctrl ? ctrl.text : "", parse(us), lock && lock.text, log && log.text, issues);
+  } catch (e) { if (e.message !== "401") toast(`Couldn't load: ${e.message}`); }
+}
+
+function showSetup() { $("#setup").hidden = false; $("#app").hidden = true; }
+function showApp() { $("#setup").hidden = true; $("#app").hidden = false; $("#repoName").textContent = `${OWNER}/${REPO}`; load(); }
+
+$("#saveToken").onclick = () => { token = $("#token").value.trim(); if (!token) return; localStorage.setItem(tokenKey, token); showApp(); };
+$("#forget").onclick = () => { localStorage.removeItem(tokenKey); token = ""; showSetup(); };
+$("#refresh").onclick = load;
+document.querySelectorAll(".switch").forEach(b => b.onclick = () => {
+  const names = { running: "Full speed", light: "Light", "finish-then-pause": "Finish, then stop", paused: "Stop" };
+  writeControl({ mode: b.dataset.mode, pause_until: '""' }, `Panel: mode set to ${names[b.dataset.mode]}`);
+});
+document.querySelectorAll("[data-hours]").forEach(b => b.onclick = () => {
+  const until = istStamp(new Date(istNow().getTime() + Number(b.dataset.hours) * 3600e3));
+  writeControl({ pause_until: `"${until}"` }, `Panel: paused until ${until.replace("T", " ")} IST`);
+});
+$("#resumeNow").onclick = () => writeControl({ pause_until: '""', mode: field(control.text, "mode") === "paused" ? "running" : field(control.text, "mode") }, "Panel: resumed");
+$("#capDown").onclick = () => { capDraft = Math.max(1, capDraft - 1); $("#capVal").textContent = capDraft; };
+$("#capUp").onclick = () => { capDraft = Math.min(24, capDraft + 1); $("#capVal").textContent = capDraft; };
+$("#capSave").onclick = () => writeControl({ daily_cap_hours: capDraft }, `Panel: daily limit set to ${capDraft} h`);
+
+token ? showApp() : showSetup();
+setInterval(() => { if (token && !document.hidden) load(); }, 60000);
+</script>
+</body>
+</html>
