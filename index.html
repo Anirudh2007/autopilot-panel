@@ -119,6 +119,9 @@ textarea{min-height:84px;resize:vertical}
 .idea details{margin-top:10px} .idea summary{cursor:pointer;font-weight:600}
 .idea .md h4{font:700 18px var(--placard);margin:14px 0 2px}
 .decided{margin-top:10px;font-size:14px;font-weight:600;color:var(--green)}
+.pitch{border:2px solid var(--ink);border-radius:14px;padding:16px 18px;background:var(--panel-2)}
+.thread{margin-top:14px;padding-top:12px;border-top:1px solid var(--panel-3)}
+.thread .who{font-weight:600}
 /* projects */
 .proj{display:grid;grid-template-columns:1fr auto;gap:4px 14px;padding:14px 0;border-bottom:2px solid var(--panel-3)}
 .proj .phase{font:600 16px var(--placard);padding:2px 10px;border-radius:999px;background:var(--ink);color:var(--panel);align-self:start}
@@ -198,7 +201,14 @@ ul.log li{padding:10px 0;border-bottom:1px solid var(--panel-3);font-size:14.5px
     <div role="tabpanel" id="p-attn" aria-labelledby="t-attn"><div id="attn"></div></div>
 
     <div role="tabpanel" id="p-ideas" aria-labelledby="t-ideas" hidden>
-      <div class="chips" id="ideaFilters" role="group" aria-label="Show ideas">
+      <div class="pitch">
+        <h2>Pitch an idea</h2>
+        <p class="small muted">Got an inspiration? Describe it roughly. The autopilot researches it, puts it through the council, and replies here with a direction and questions (within minutes while it's running).</p>
+        <textarea id="pitchText" placeholder="e.g. Simulated testers with different user profiles who try my apps and give weighted feedback"></textarea>
+        <p><button class="btn ink" id="sendPitch">Send to the council</button></p>
+        <div id="pitches"></div>
+      </div>
+      <div class="chips" id="ideaFilters" role="group" aria-label="Show ideas" style="margin-top:22px">
         <button class="chip" data-ifilter="new" aria-pressed="true">To review</button>
         <button class="chip" data-ifilter="approved">Approved</button>
         <button class="chip" data-ifilter="later">Saved for later</button>
@@ -373,16 +383,19 @@ function ownerDecision(n){
   const last=cs[cs.length-1]; if(!last)return null;
   const m=last.body.match(/^\/(approve|later|reject)\b/); return m?m[1]:"comment";
 }
+const DEC2STATUS={approve:"approved",later:"later",reject:"rejected"};
+function effStatus(i){const d=ownerDecision(i.issue);return DEC2STATUS[d]||i.status}
 function renderIdeas(){
-  const all=data.ideas||[], fresh=all.filter(i=>i.status==="new"&&!["approve","later","reject"].includes(ownerDecision(i.issue)));
+  renderPitches();
+  const all=(data.ideas||[]).map(i=>({...i,status:effStatus(i)})), fresh=all.filter(i=>i.status==="new");
   const b=$("#ideaCount");b.hidden=!fresh.length;b.textContent=fresh.length;
   $$("[data-ifilter]").forEach(c=>{const n=all.filter(i=>i.status===c.dataset.ifilter).length;c.setAttribute("aria-pressed",String(c.dataset.ifilter===ideaFilter));c.textContent=c.textContent.replace(/ \(\d+\)$/,"")+` (${n})`});
   const list=all.filter(i=>i.status===ideaFilter);
   if(!list.length){$("#ideas").innerHTML=`<div class="empty">${ideaFilter==="new"?"No new ideas right now. The ideas helper adds one at a time while projects are being built.":"Nothing here yet."}</div>`;return}
-  const said={approve:"You approved this. It joins the build queue at the next check.",later:"You saved this for later.",reject:"You rejected this. It's filed with your reason.",comment:"You suggested changes. A revised card will come back here."};
+  const said={approve:"Approved by you. The autopilot files it at its next check.",later:"Saved for later by you.",reject:"Rejected by you, with your reason.",comment:"You suggested changes. A revised card will come back here."};
   $("#ideas").innerHTML=list.map(i=>{
     const dec=ownerDecision(i.issue);
-    const facts=[["Helps others",i.impact],["CV value",i.cv],["Effort",i.effort],["Needs from you",i.needs_you],["Council",i.council]].filter(f=>f[1]);
+    const facts=[["Impact",i.impact],[field(data.ctrl,"idea_value_label")||"CV value",i.cv],["Effort",i.effort],["Needs from you",i.needs_you],["Council",i.council]].filter(f=>f[1]);
     return`<article class="idea" id="idea-${esc(i.slug)}"><h3>${esc(i.title)}</h3><p class="one">${esc(i.oneliner)}</p>
       <dl class="facts">${facts.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
       <details data-card="${esc(i.slug)}" ${openCards[i.slug]?"open":""}><summary>Read the full idea</summary><div class="md" id="card-${esc(i.slug)}">${openCards[i.slug]||"Loading…"}</div></details>
@@ -401,6 +414,14 @@ document.addEventListener("toggle",async e=>{
   const f=await file(`ideas/${d.dataset.card}.md`); openCards[d.dataset.card]=f?md(f.text.replace(/^# .*\n/,"")):"Card not found.";
   $(`#card-${d.dataset.card}`).innerHTML=openCards[d.dataset.card];
 },true);
+function renderPitches(){
+  const ps=data.pitches||[];
+  $("#pitches").innerHTML=ps.slice(0,6).map(p=>{
+    const cs=(data.pitchComments[p.number]||[]).map(c=>`<div class="md"><span class="who">${c.performed_via_github_app?"Autopilot":"You"}</span> · ${ago(c.created_at)}${md(c.body)}</div>`).join("");
+    return`<div class="thread"><div class="md"><span class="who">You</span> · ${ago(p.created_at)} · ${p.state==="closed"?"done":"open"}${md(p.body)}</div>${cs||`<p class="small muted">Waiting for the council's reply.</p>`}
+      ${p.state==="open"?`<div class="actions"><button class="btn" data-reply="${p.number}">Reply…</button></div>
+      <div class="replybox" id="rb-${p.number}" hidden style="margin-top:10px"><textarea placeholder="Answer its questions, push back, or say: make it an idea card"></textarea><p><button class="btn ink" data-send="${p.number}">Send</button></p></div>`:""}</div>`}).join("");
+}
 function renderProjects(){
   const ps=(data.status&&data.status.projects)||[];
   $("#projects").innerHTML=ps.length?ps.map(p=>{
@@ -441,19 +462,21 @@ function userBusy(){ // typing, or a reply box is open: don't rebuild those part
 }
 async function load(){
   try{
-    const [st,ctrl,us,lock,log,open,instr,mapsDir,ideasF,ideaIssues]=await Promise.all([
+    const [st,ctrl,us,lock,log,open,instr,mapsDir,ideasF,ideaIssues,pitches]=await Promise.all([
       file("autopilot/status.json"),file("autopilot/control.yml"),file("autopilot/usage.json"),file("autopilot/LOCK"),file("autopilot/runs/RUNLOG.md"),
       gh("/issues?state=open&per_page=50").then(r=>r.ok?r.json():[]),
       gh("/issues?state=all&labels=instruction&per_page=10").then(r=>r.ok?r.json():[]),
       gh("/contents/autopilot/research").then(r=>r.ok?r.json():[]),
       file("ideas/index.json"),
-      gh("/issues?state=all&labels=idea&per_page=50").then(r=>r.ok?r.json():[])]);
+      gh("/issues?state=all&labels=idea&per_page=50").then(r=>r.ok?r.json():[]),
+      gh("/issues?state=all&labels=idea-pitch&per_page=10").then(r=>r.ok?r.json():[])]);
     const issues=open.filter(i=>!i.pull_request);
     const attn=issues.filter(i=>i.labels.some(l=>["gate","needs-you"].includes(l.name)));
     const comments={};await Promise.all(attn.map(async i=>{if(i.comments){const r=await gh(`/issues/${i.number}/comments?per_page=20`);comments[i.number]=r.ok?await r.json():[]}}));
     data={status:json(st),ctrl:ctrl?ctrl.text:"",ctrlSha:ctrl?ctrl.sha:"",usage:json(us),lock:lock&&lock.text,runlog:log&&log.text,issues,comments,
-      allInstr:instr.filter(i=>!i.pull_request),maps:Array.isArray(mapsDir)?mapsDir.filter(d=>d.type==="dir").map(d=>d.name):[],
-      ideas:(json(ideasF)||{ideas:[]}).ideas,ideaIssues:Object.fromEntries(ideaIssues.map(i=>[i.number,i])),ideaComments:{}};
+      allInstr:instr.filter(i=>!i.pull_request&&!i.labels.some(l=>l.name==='idea-pitch')),maps:Array.isArray(mapsDir)?mapsDir.filter(d=>d.type==="dir").map(d=>d.name):[],
+      ideas:(json(ideasF)||{ideas:[]}).ideas,ideaIssues:Object.fromEntries(ideaIssues.map(i=>[i.number,i])),ideaComments:{},pitches:pitches.filter(i=>!i.pull_request),pitchComments:{}};
+    await Promise.all(data.pitches.filter(i=>i.comments).map(async i=>{const r=await gh(`/issues/${i.number}/comments?per_page=30`);data.pitchComments[i.number]=r.ok?await r.json():[]}));
     await Promise.all(Object.values(data.ideaIssues).filter(i=>i.comments).map(async i=>{const r=await gh(`/issues/${i.number}/comments?per_page=30`);data.ideaComments[i.number]=r.ok?await r.json():[]}));
     renderStatus();renderProjects();renderActivity();
     if(!userBusy()){renderAttention();renderIdeas();renderMessages()}
@@ -496,6 +519,11 @@ document.addEventListener("click",async e=>{
     if(!r.ok){toast("No map for this project yet.");return}
     const url=URL.createObjectURL(new Blob([await r.text()],{type:"text/html"}));window.open(url,"_blank")}
 });
+$("#sendPitch").onclick=async()=>{
+  const body=$("#pitchText").value.trim();if(!body)return;
+  const r=await gh("/issues",{method:"POST",body:JSON.stringify({title:`Pitch: ${body.split("\n")[0].slice(0,70)}`,body,labels:["instruction","idea-pitch"]})});
+  if(r.ok){$("#pitchText").value="";toast("Sent to the council. Its reply appears right here.");load()}
+  else toast(`Couldn't send: GitHub answered ${r.status}.`)};
 $("#sendMsg").onclick=async()=>{
   const body=$("#msgText").value.trim();if(!body)return;
   const title=body.split("\n")[0].slice(0,80);
