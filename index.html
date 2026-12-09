@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#C9CDC6">
+<meta name="theme-color" content="#0E1316">
+<meta name="color-scheme" content="dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://unpkg.com/vis-network@9.1.6/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://api.github.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <link rel="manifest" href="manifest.webmanifest">
@@ -12,176 +13,191 @@
 <title>Autopilot</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;600;750&display=swap" rel="stylesheet">
 <style>
 /* Tokens. Every colour, size, gap and radius below comes from here. See DESIGN.md. */
 :root{
-  /* panel: the matte enclosure */
-  --panel:#C9CDC6; --panel-2:#BFC4BC; --panel-3:#AEB4AB; --field:#E1E4DE;
-  --ink:#22262A; --ink-2:#474D47;
-  /* screen: the one lit surface */
-  --screen:#1B2628; --screen-2:#142022; --screen-edge:#0E1517; --glow:#D7F0E4; --dim:#93B5A7;
-  /* state lamps (semantic, never decoration) */
-  --green:#2F8A55; --amber:#E2A13A; --red:#B8433A; --off:#6E7570; --seen:#8FD9AE;
-  /* keys */
-  --key:#2E3337; --key-2:#23272A; --key-ink:#E9ECE6; --key-dim:#AEB5AF; --key-led:#4A5157;
-  /* type: 1.25 scale on a 16px base */
-  --placard:"Barlow Condensed",sans-serif; --body:"IBM Plex Sans",system-ui,sans-serif;
-  --t-1:13px; --t0:16px; --t1:20px; --t2:25px; --t3:31px; --t4:39px;
-  /* space: 4px steps */
+  --bg:#0E1316; --surface:#151C20; --raised:#1C252A; --line:#2B363C; --line-2:#3A474E;
+  --ink:#ECE7DC; --ink-2:#A9ADA5; --ink-3:#7F867F;
+  --accent:#F2A54A; --accent-ink:#1A1206; --accent-soft:rgba(242,165,74,.12);
+  --go:#62C08F; --go-ink:#06140C; --stop:#E57A66; --off:#5B6560;
+  --font:"Schibsted Grotesk",system-ui,sans-serif;
+  --t-1:13px; --t0:16px; --t1:19px; --t2:23px; --t3:28px; --t4:33px;
   --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
-  /* shape: one radius; pills only for counts */
-  --r:6px; --line:2px;
+  --r:10px; --pill:999px; --rule:1px;
+  --ease:cubic-bezier(.2,.7,.2,1);
 }
 *{box-sizing:border-box}
-html{background:var(--panel);color:var(--ink)}
-body{margin:0;font:400 var(--t0)/1.5 var(--body);min-height:100vh;-webkit-text-size-adjust:100%}
-a{color:inherit;text-underline-offset:2px}
+html{background:var(--bg);color:var(--ink)}
+body{margin:0;font:500 var(--t0)/1.5 var(--font);min-height:100vh;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration-color:var(--line-2);text-underline-offset:3px}
+a:hover{text-decoration-color:var(--ink)}
 button{font:inherit;color:inherit}
-h1,h2,h3{font-family:var(--placard);margin:0;letter-spacing:.01em;line-height:1.1}
-h1{font-size:var(--t3);font-weight:700}
-h2{font-size:var(--t2);font-weight:700;margin-bottom:var(--s3)}
-h3{font-size:var(--t1);font-weight:600}
-.muted{color:var(--ink-2)} .small{font-size:var(--t-1)}
-.num,#gaugeText,#refreshed,.badge,.stepper output,.day,.kind{font-variant-numeric:tabular-nums}
+h1,h2,h3{margin:0;font-weight:750;letter-spacing:-.01em;line-height:1.15}
+h1{font-size:var(--t1)} h2{font-size:var(--t2);margin-bottom:var(--s3)} h3{font-size:var(--t1)}
+.muted{color:var(--ink-2)} .small{font-size:var(--t-1)} .faint{color:var(--ink-3)}
+.num,#gaugeText,#refreshed,.badge,.stepper output,.day,.when,.strip-hours{font-variant-numeric:tabular-nums}
 [hidden]{display:none!important}
-:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
 
 /* frame */
-.wrap{max-width:1180px;margin:0 auto;padding:var(--s4) var(--s4) 96px;display:grid;gap:var(--s5);grid-template-columns:minmax(0,1fr)}
-@media(min-width:960px){.wrap{grid-template-columns:400px minmax(0,1fr);gap:var(--s6);padding:var(--s5) var(--s5) var(--s6)}.left{position:sticky;top:var(--s5);align-self:start}}
-.left>header{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s3);margin-bottom:var(--s3)}
+.wrap{max-width:1160px;margin:0 auto;padding:var(--s4) var(--s4) 104px;display:grid;gap:var(--s5);grid-template-columns:minmax(0,1fr)}
+@media(min-width:960px){.wrap{grid-template-columns:360px minmax(0,1fr);gap:var(--s6);padding:var(--s6) var(--s5)}.left{position:sticky;top:var(--s6);align-self:start}}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s3);margin-bottom:var(--s3)}
+.top h1{display:flex;align-items:center;gap:var(--s2)}
 
-/* the screen: the one lit thing on the panel */
-.screen{background:linear-gradient(var(--screen),var(--screen-2));color:var(--glow);border-radius:var(--r);padding:var(--s4);
-  box-shadow:inset 0 0 0 var(--line) var(--screen-edge)}
-.state{display:flex;align-items:center;gap:var(--s3);font:600 var(--t3)/1.05 var(--placard)}
-@media(min-width:960px){.state{font-size:var(--t4)}}
-.lamp{width:14px;height:14px;border-radius:50%;background:var(--off);flex:none;box-shadow:0 0 0 3px var(--screen-edge)}
-.lamp.lit{box-shadow:0 0 0 3px var(--screen-edge),0 0 14px var(--lc)}
-.lamp.pulse{animation:pulse 2.4s ease-in-out infinite}
-@keyframes pulse{50%{opacity:.55}}
-.nowline{margin:var(--s2) 0 0;color:var(--glow);font-size:var(--t0);line-height:1.4}
+/* status card: today's log page */
+.status{background:var(--surface);border:var(--rule) solid var(--line);border-radius:var(--r);padding:var(--s4)}
+.state{display:flex;align-items:center;gap:var(--s3);font-size:var(--t2);font-weight:750;line-height:1.2}
+@media(min-width:960px){.state{font-size:var(--t3)}}
+.lamp{width:12px;height:12px;border-radius:var(--pill);background:var(--off);flex:none}
+.lamp.lit{box-shadow:0 0 0 4px color-mix(in srgb,var(--lc) 22%,transparent)}
+.lamp.pulse{animation:breathe 3s ease-in-out infinite}
+@keyframes breathe{50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--lc) 10%,transparent)}}
+.nowline{margin:var(--s2) 0 0;color:var(--ink-2);line-height:1.45}
+.nowline:empty{display:none}
+
+/* the shift strip: one line for the whole day */
+.strip{position:relative;height:28px;margin-top:var(--s4);border-bottom:var(--rule) solid var(--line-2)}
+.strip i{position:absolute;bottom:0;width:2px;height:16px;margin-left:-1px;background:var(--ink);border-radius:1px}
+.strip i.idle{height:7px;background:var(--ink-3)}
+.strip i.cur{background:var(--go);height:20px}
+.strip b{position:absolute;bottom:-4px;width:8px;height:8px;margin-left:-4px;border-radius:var(--pill);background:var(--accent)}
+.strip-hours{display:flex;justify-content:space-between;font-size:11px;color:var(--ink-3);margin-top:var(--s1)}
+.gauge{margin-top:var(--s3);display:flex;align-items:center;gap:var(--s3)}
+.track{flex:1;height:4px;border-radius:var(--pill);background:var(--raised);overflow:hidden}
+.fill{height:100%;width:0;background:var(--ink);border-radius:var(--pill);transition:width .5s var(--ease)}
+#gaugeText{font-size:var(--t-1);color:var(--ink-2);margin:0;flex:none}
 .more{margin-top:var(--s3)}
-.more>summary{cursor:pointer;color:var(--dim);font-size:var(--t-1);list-style:none;display:inline-flex;gap:var(--s1);align-items:center}
+.more>summary{cursor:pointer;color:var(--ink-2);font-size:var(--t-1);list-style:none;display:inline-flex;gap:var(--s2);align-items:center}
 .more>summary::-webkit-details-marker{display:none}
-.more>summary::before{content:"";width:0;height:0;border:4px solid transparent;border-left:6px solid currentColor;transition:transform .15s}
+.more>summary::before{content:"";border:4px solid transparent;border-left:6px solid currentColor;transition:transform .15s var(--ease)}
 .more[open]>summary::before{transform:rotate(90deg) translateX(2px)}
-@media(min-width:960px){.more>summary{display:none}}
 dl.meta{margin:var(--s3) 0 0;display:grid;grid-template-columns:auto 1fr;gap:var(--s1) var(--s4);font-size:var(--t-1)}
-dl.meta dt{color:var(--dim)} dl.meta dd{margin:0;overflow-wrap:anywhere}
-.gauge{margin-top:var(--s4)}
-.track{height:6px;border-radius:3px;background:var(--screen-edge);overflow:hidden}
-.fill{height:100%;width:0;background:var(--glow);transition:width .6s}
-.gauge p{margin:var(--s2) 0 0;font-size:var(--t-1);color:var(--dim)}
-.ack{margin-top:var(--s2);font-size:var(--t-1);color:var(--dim)}
+dl.meta dt{color:var(--ink-3)} dl.meta dd{margin:0;overflow-wrap:anywhere;color:var(--ink-2)}
+.ack{margin-top:var(--s3);font-size:var(--t-1);color:var(--ink-2)}
 .ack:empty,#pauseNote:empty{display:none}
-.ack.ok{color:var(--seen)}
+.ack.ok{color:var(--go)}
 
-/* mode keys: four hardware keys, the lit LED is the current mode */
-.modes{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--s2);margin-top:var(--s4)}
-@media(min-width:960px){.modes{grid-template-columns:1fr 1fr;gap:var(--s3)}}
-.switch{appearance:none;border:0;cursor:pointer;border-radius:var(--r);padding:var(--s2) var(--s2) var(--s3);text-align:left;
-  background:var(--key);color:var(--key-ink);box-shadow:0 3px 0 var(--key-2);transition:transform .07s,box-shadow .07s}
-.switch:hover{background:#353A3F}
-.switch:active{transform:translateY(3px);box-shadow:0 0 0 var(--key-2)}
-.switch .led{display:block;height:4px;border-radius:2px;background:var(--key-led);margin-bottom:var(--s2)}
-.switch[aria-pressed=true] .led{background:var(--c);box-shadow:0 0 8px var(--c)}
-.switch b{display:block;font:600 var(--t0)/1.1 var(--placard)}
+/* mode: one segmented control */
+.modes{display:grid;grid-template-columns:repeat(4,1fr);margin-top:var(--s3);border:var(--rule) solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--surface)}
+.switch{appearance:none;border:0;border-left:var(--rule) solid var(--line);background:none;cursor:pointer;padding:var(--s3) var(--s2);text-align:center;min-height:52px;
+  font-size:var(--t-1);font-weight:600;color:var(--ink-2);line-height:1.25;transition:background .15s var(--ease),color .15s var(--ease)}
+.switch:first-child{border-left:0}
+.switch:hover{background:var(--raised);color:var(--ink)}
+.switch[aria-pressed=true]{background:var(--raised);color:var(--ink);box-shadow:inset 0 -3px 0 var(--c)}
 .switch small{display:none}
-@media(min-width:960px){.switch{padding:var(--s3)}.switch b{font-size:var(--t1)}.switch small{display:block;font-size:var(--t-1);color:var(--key-dim);margin-top:var(--s1);line-height:1.3}}
-
-/* small keys (pause lengths, filters, presets) */
-.chips{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s3)}
-.pauses{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;align-items:center}
+@media(min-width:960px){.modes{grid-template-columns:1fr 1fr}.switch{text-align:left;padding:var(--s3) var(--s4)}.switch:nth-child(3){border-left:0}
+  .switch:nth-child(n+3){border-top:var(--rule) solid var(--line)}.switch b{display:block;font-size:var(--t0)}.switch small{display:block;font-weight:500;color:var(--ink-3);margin-top:2px}}
+.pauses{display:flex;align-items:center;gap:var(--s2);margin-top:var(--s3);overflow-x:auto;scrollbar-width:none}
 .pauses::-webkit-scrollbar{display:none}
-.pauses{gap:6px}
-.pauses .lbl{font-size:var(--t-1);color:var(--ink-2);flex:none;margin-right:var(--s1)}
-.chip{appearance:none;flex:none;border:var(--line) solid var(--ink);background:transparent;border-radius:var(--r);padding:var(--s1) var(--s3);
-  font-weight:600;font-size:var(--t-1);line-height:1.6;cursor:pointer;font-variant-numeric:tabular-nums}
-.chip:hover{background:var(--panel-2)}
-.chip[aria-pressed=true]{background:var(--ink);color:var(--panel)}
-.seg{display:inline-flex;flex-wrap:wrap;gap:0;margin-top:var(--s5)}
-.seg .chip{border-radius:0;margin-left:calc(-1 * var(--line))}
-.seg .chip:first-child{border-radius:var(--r) 0 0 var(--r);margin-left:0}
-.seg .chip:last-child{border-radius:0 var(--r) var(--r) 0}
-@media(max-width:600px){.seg{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2);width:100%}.seg .chip,.seg .chip:first-child,.seg .chip:last-child{border-radius:var(--r);margin-left:0}}
-.btn{appearance:none;border:var(--line) solid var(--ink);background:transparent;border-radius:var(--r);padding:var(--s2) var(--s4);
-  font-weight:600;font-size:var(--t-1);line-height:1.5;cursor:pointer;min-height:40px}
-.btn:hover{background:var(--panel-2)}
-.btn.go{background:var(--green);border-color:var(--green);color:#fff}
-.btn.go:hover{background:#287A4B}
-.btn.stop{border-color:var(--red);color:var(--red)}
-.btn.ink{background:var(--ink);color:var(--panel)}
-.btn.ink:hover{background:#353A3F}
-.btn:disabled{opacity:.5;cursor:default}
+.pauses .lbl{font-size:var(--t-1);color:var(--ink-3);flex:none;margin-right:var(--s1)}
+#pauseNote{margin:var(--s2) 0 0}
+@media(min-width:960px){.pauses{flex-wrap:wrap}}
 
-/* tabs: top rule on desktop, bottom bar on a phone */
-.tabs{display:flex;gap:var(--s1);border-bottom:var(--line) solid var(--panel-3);margin-bottom:var(--s5)}
-.tab{appearance:none;border:0;background:none;padding:var(--s2) var(--s3);font:600 var(--t1) var(--placard);cursor:pointer;color:var(--ink-2);
-  border-bottom:3px solid transparent;margin-bottom:calc(-1 * var(--line));display:flex;align-items:center;gap:var(--s2)}
+/* buttons: one primary per card, the rest are quiet */
+.btn{appearance:none;border:var(--rule) solid var(--line-2);background:transparent;border-radius:var(--r);padding:0 var(--s4);min-height:40px;
+  font-weight:600;font-size:var(--t-1);cursor:pointer;transition:background .15s var(--ease),border-color .15s var(--ease)}
+.btn:hover{background:var(--raised);border-color:var(--ink-3)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{background:#F6B566}
+.btn.go{background:var(--go);border-color:var(--go);color:var(--go-ink)}
+.btn.go:hover{background:#78CDA0}
+.btn.text{border-color:transparent;padding:0 var(--s3);color:var(--ink-2)}
+.btn.text:hover{background:var(--raised);color:var(--ink)}
+.btn.danger{border-color:transparent;padding:0 var(--s3);color:var(--stop)}
+.btn.danger:hover{background:rgba(229,122,102,.1)}
+.btn:disabled{opacity:.45;cursor:default}
+.chip{appearance:none;flex:none;border:var(--rule) solid var(--line-2);background:transparent;border-radius:var(--pill);padding:0 var(--s3);min-height:34px;
+  font-weight:600;font-size:var(--t-1);cursor:pointer;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.chip:hover{color:var(--ink);border-color:var(--ink-3)}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.chips{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s3)}
+.filters{display:flex;flex-wrap:wrap;gap:var(--s2);margin:var(--s5) 0 var(--s2);padding-bottom:2px}
+.filters::-webkit-scrollbar{display:none}
+
+/* tabs: a rule on desktop, a bottom bar on a phone */
+.tabs{display:flex;gap:var(--s5);border-bottom:var(--rule) solid var(--line);margin-bottom:var(--s5)}
+.tab{appearance:none;border:0;background:none;padding:var(--s3) 0;font-weight:600;font-size:var(--t0);cursor:pointer;color:var(--ink-3);
+  border-bottom:2px solid transparent;margin-bottom:-1px;display:flex;align-items:center;gap:var(--s2)}
 .tab:hover{color:var(--ink)}
 .tab[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
-.badge{min-width:20px;height:20px;border-radius:10px;background:var(--amber);color:var(--ink);font:700 var(--t-1)/20px var(--body);text-align:center;padding:0 var(--s1)}
+.badge{min-width:20px;height:20px;border-radius:var(--pill);background:var(--accent);color:var(--accent-ink);font:700 12px/20px var(--font);text-align:center;padding:0 6px}
 @media(max-width:959px){
-  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;margin:0;border:0;background:var(--panel-2);box-shadow:0 -1px 0 var(--panel-3);
-    padding:0 var(--s1) env(safe-area-inset-bottom);justify-content:space-between;gap:0}
-  .tab{flex:1;flex-direction:column;gap:2px;font-size:var(--t0);padding:var(--s2) 0 var(--s2);border-bottom:0;border-top:3px solid transparent;margin:0;position:relative}
-  .tab[aria-selected=true]{border-color:var(--ink)}
-  .tab .badge{position:absolute;top:0;left:calc(50% + 14px);min-width:18px;height:18px;font-size:11px;line-height:18px}
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;margin:0;gap:0;border:0;border-top:var(--rule) solid var(--line);background:var(--surface);
+    padding:0 var(--s1) env(safe-area-inset-bottom);justify-content:space-around}
+  .tab{flex:1;justify-content:center;padding:var(--s4) 0 var(--s4);border-bottom:0;border-top:2px solid transparent;margin:0;position:relative;font-size:var(--t-1)}
+  .tab[aria-selected=true]{border-color:var(--accent)}
+  .tab .badge{position:absolute;top:6px;left:calc(50% + 16px);min-width:17px;height:17px;font-size:11px;line-height:17px;padding:0 4px}
 }
 
-/* inbox: things waiting on you */
-.item{border:var(--line) solid var(--panel-3);border-radius:var(--r);padding:var(--s4);margin-bottom:var(--s4);background:var(--panel-2)}
-.item.urgent{border-left:6px solid var(--amber)}
-.item .kind{display:block;font-size:var(--t-1);color:var(--ink-2);margin-bottom:var(--s1)}
-.item h3 a{text-decoration:none} .item h3 a:hover{text-decoration:underline}
-.md{font-size:var(--t0);margin-top:var(--s2);max-width:70ch;overflow-wrap:anywhere}
-.md p{margin:var(--s2) 0} .md ul{margin:var(--s2) 0;padding-left:1.3em}
-.md code{background:var(--panel-3);padding:1px 5px;border-radius:3px;font-size:.88em}
-.md pre{background:var(--screen);color:var(--glow);padding:var(--s3);border-radius:var(--r);overflow:auto;font-size:var(--t-1)}
+/* inbox */
+.item{background:var(--surface);border:var(--rule) solid var(--line);border-radius:var(--r);padding:var(--s4);margin-bottom:var(--s3)}
+.item.urgent{border-left:3px solid var(--accent)}
+.kind{display:flex;flex-wrap:wrap;gap:var(--s2);align-items:center;font-size:var(--t-1);color:var(--ink-3);margin-bottom:var(--s2)}
+.tag{font-weight:600;color:var(--ink-2)} .item.urgent .tag{color:var(--accent)}
+.item h3 a,.idea h3 a{text-decoration:none} .item h3 a:hover{text-decoration:underline}
+.md{margin-top:var(--s2);max-width:68ch;overflow-wrap:anywhere;color:var(--ink-2)}
+.md b{color:var(--ink);font-weight:600}
+.md p{margin:var(--s2) 0} .md ul{margin:var(--s2) 0;padding-left:1.2em} .md li{margin:2px 0}
+.md code{background:var(--raised);padding:1px 5px;border-radius:4px;font-size:.88em;color:var(--ink)}
+.md pre{background:var(--bg);border:var(--rule) solid var(--line);padding:var(--s3);border-radius:var(--r);overflow:auto;font-size:var(--t-1)}
 .md pre code{background:none;padding:0}
-.comments{margin-top:var(--s3);border-left:3px solid var(--panel-3);padding-left:var(--s3);font-size:var(--t-1)}
-.comments p{margin:var(--s1) 0 var(--s2)}
-.actions{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s4);align-items:flex-start}
+.md h4{font-size:var(--t1);color:var(--ink);margin:var(--s4) 0 var(--s1)}
+details.full{margin-top:var(--s2)} details.full>summary{cursor:pointer;font-weight:600;font-size:var(--t-1);color:var(--ink-2)}
+details.full>summary:hover{color:var(--ink)}
+ul.log details.full{margin:0} ul.log details.full>summary{font-weight:500}
+.comments{margin-top:var(--s3);padding:var(--s3) 0 0;border-top:var(--rule) solid var(--line);font-size:var(--t-1);color:var(--ink-2)}
+.comments p{margin:0 0 var(--s2)}
+.who{font-weight:600;color:var(--ink)} .who.bot{color:var(--go)}
+.actions{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s4);align-items:center}
 .replybox{margin-top:var(--s3)}
-textarea,input[type=text],input[type=password]{width:100%;padding:var(--s2) var(--s3);border:var(--line) solid var(--ink);border-radius:var(--r);background:var(--field);
-  font:var(--t0)/1.5 var(--body);color:var(--ink)}
+.replybox .actions{margin-top:var(--s2)}
+textarea,input[type=text],input[type=password]{width:100%;padding:var(--s3);border:var(--rule) solid var(--line-2);border-radius:var(--r);background:var(--bg);
+  font:500 var(--t0)/1.5 var(--font);color:var(--ink)}
+textarea::placeholder,input::placeholder{color:var(--ink-3)}
+textarea:focus,input:focus{outline:none;border-color:var(--accent)}
 textarea{min-height:96px;resize:vertical}
-.empty{padding:var(--s5) var(--s4);border:var(--line) dashed var(--panel-3);border-radius:var(--r);color:var(--ink-2)}
+.empty{padding:var(--s5) var(--s4);border:var(--rule) dashed var(--line-2);border-radius:var(--r);color:var(--ink-2)}
 
 /* ideas */
-.pitch{padding-bottom:var(--s5);border-bottom:var(--line) solid var(--panel-3)}
-.idea{padding:var(--s5) 0;border-bottom:var(--line) solid var(--panel-3)}
+.newidea{background:var(--surface);border:var(--rule) solid var(--line);border-radius:var(--r);padding:var(--s4)}
+.newidea h2{margin-bottom:var(--s1)}
+.newidea .actions{margin-top:var(--s3)}
+#genNote{margin:var(--s3) 0 0;color:var(--accent)}
+#genNote:empty{display:none}
+.thread{margin-top:var(--s4);padding-top:var(--s3);border-top:var(--rule) solid var(--line)}
+.thread .md{margin-top:var(--s1)}
+.idea{padding:var(--s5) 0;border-bottom:var(--rule) solid var(--line)}
 .idea h3{font-size:var(--t2)}
-.idea .one{margin:var(--s2) 0 var(--s3);font-size:var(--t0);max-width:70ch}
-.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:var(--s3) var(--s4);margin:0 0 var(--s2);
-  padding:var(--s3) 0;border-top:1px solid var(--panel-3);border-bottom:1px solid var(--panel-3)}
+.idea .one{margin:var(--s2) 0 var(--s3);max-width:68ch;color:var(--ink-2)}
+.facts{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s5);margin:0;padding:0}
 .facts div{min-width:0}
-.facts dt{font-size:var(--t-1);color:var(--ink-2)} .facts dd{margin:0;font-weight:600;font-size:var(--t-1)}
-.idea details{margin-top:var(--s3)} .idea summary{cursor:pointer;font-weight:600;font-size:var(--t-1)}
-.idea .md h4,.md h4{font:700 var(--t1) var(--placard);margin:var(--s4) 0 var(--s1)}
-.decided{margin-top:var(--s3);font-size:var(--t-1);font-weight:600;color:var(--green)}
-.thread{margin-top:var(--s4);padding-top:var(--s3);border-top:1px solid var(--panel-3)}
-.thread .who{font-weight:600}
+.facts dt{font-size:12px;color:var(--ink-3)} .facts dd{margin:0;font-weight:600;font-size:var(--t-1)}
+.facts dd.long{font-weight:500;color:var(--ink-2)}
+.verdict{margin:var(--s3) 0 0;padding-left:var(--s3);border-left:2px solid var(--line-2);font-size:var(--t-1);color:var(--ink-2);max-width:68ch}
+.verdict b{color:var(--ink);font-weight:600}
+.idea details{margin-top:var(--s3)} .idea summary{cursor:pointer;font-weight:600;font-size:var(--t-1);color:var(--ink-2)}
+.decided{margin-top:var(--s3);font-size:var(--t-1);font-weight:600;color:var(--go)}
 
 /* projects */
-.proj{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s1) var(--s4);padding:var(--s4) 0;border-bottom:var(--line) solid var(--panel-3)}
+.proj{padding:var(--s4) 0;border-bottom:var(--rule) solid var(--line)}
 .proj:first-child{padding-top:0}
-.proj .phase{font:600 var(--t-1)/1.3 var(--body);padding:var(--s1) var(--s2);border-radius:var(--r);background:var(--ink);color:var(--panel);align-self:start;max-width:16ch}
-.proj p{margin:var(--s2) 0}
-.ci{display:inline-flex;align-items:center;gap:var(--s2);font-size:var(--t-1);font-weight:600}
-.ci i{width:10px;height:10px;border-radius:50%;background:var(--off)}
-@media(max-width:600px){.proj{grid-template-columns:1fr}.proj .phase{order:-1;justify-self:start;max-width:none}}
+.proj .head{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--s2) var(--s3)}
+.phase{font-size:12px;font-weight:600;color:var(--ink-2);border:var(--rule) solid var(--line-2);border-radius:var(--pill);padding:1px var(--s2)}
+.proj p{margin:var(--s2) 0;color:var(--ink-2)} .proj p b{color:var(--ink);font-weight:600}
+.ci{display:inline-flex;align-items:center;gap:var(--s2);font-size:var(--t-1);font-weight:600;color:var(--ink-2)}
+.ci i{width:8px;height:8px;border-radius:var(--pill);background:var(--off)}
 
 /* activity */
-.week{display:grid;grid-template-columns:repeat(7,1fr);gap:var(--s2);align-items:end;height:128px;margin:var(--s2) 0 var(--s1)}
-.day{display:flex;flex-direction:column;align-items:center;gap:var(--s1);height:100%;justify-content:flex-end;font-size:var(--t-1);color:var(--ink-2)}
-.day span.b{width:100%;max-width:36px;background:var(--ink);border-radius:3px 3px 0 0;min-height:2px}
-.day.today span.b{background:var(--green)}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:var(--s2);align-items:end;height:120px;margin:var(--s2) 0 var(--s1)}
+.day{display:flex;flex-direction:column;align-items:center;gap:var(--s1);height:100%;justify-content:flex-end;font-size:12px;color:var(--ink-3)}
+.day span.b{width:100%;max-width:32px;background:var(--line-2);border-radius:4px 4px 0 0;min-height:2px}
+.day.today span.b{background:var(--ink)}
 .day.today{color:var(--ink);font-weight:600}
 ul.log{list-style:none;padding:0;margin:0}
-ul.log li{padding:var(--s3) 0;border-bottom:1px solid var(--panel-3);font-size:var(--t-1);line-height:1.5}
+ul.log li{padding:var(--s3) 0;border-bottom:var(--rule) solid var(--line);font-size:var(--t-1);line-height:1.5;color:var(--ink-2)}
+ul.log li a{color:var(--ink);font-weight:600}
 .sep{margin-top:var(--s6)}
 
 /* settings */
@@ -189,47 +205,52 @@ ul.log li{padding:var(--s3) 0;border-bottom:1px solid var(--panel-3);font-size:v
 .field label{display:block;font-weight:600;margin-bottom:var(--s2)}
 .stepper{display:flex;align-items:center;gap:var(--s3)}
 .stepper .btn{width:44px;padding:0;font-size:var(--t1)}
-.stepper output{font:700 var(--t3) var(--placard);min-width:2ch;text-align:center}
-hr{border:0;border-top:var(--line) solid var(--panel-3);margin:var(--s5) 0}
+.stepper output{font-size:var(--t3);font-weight:750;min-width:2ch;text-align:center}
+hr{border:0;border-top:var(--rule) solid var(--line);margin:var(--s5) 0}
 
-.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:var(--s3) var(--s4);border-radius:var(--r);
-  font-size:var(--t-1);font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s;max-width:92vw;z-index:9}
+/* connect */
+.connect{max-width:560px;margin:12vh auto 0;padding:0 var(--s4)}
+.connect h1{font-size:var(--t4);margin-bottom:var(--s3)}
+.connect p{color:var(--ink-2)}
+
+.toast{position:fixed;left:50%;bottom:88px;transform:translate(-50%,8px);background:var(--ink);color:var(--bg);padding:var(--s3) var(--s4);border-radius:var(--r);
+  font-size:var(--t-1);font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s var(--ease),transform .2s var(--ease);max-width:92vw;z-index:9}
 @media(min-width:960px){.toast{bottom:var(--s5)}}
-.toast.show{opacity:1}
+.toast.show{opacity:1;transform:translate(-50%,0)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
 <!-- first-time connection -->
-<main id="setup" class="wrap" hidden style="grid-template-columns:minmax(0,1fr);max-width:620px">
-  <div>
-    <h1>Autopilot</h1>
-    <p>Connect once on this device. Paste a fine-grained GitHub token that can read and write only your <b>autopilot</b> repo
-      (Contents: read and write, Issues: read and write). It stays in this browser.</p>
-    <input id="token" type="password" autocomplete="off" placeholder="github_pat_…" aria-label="GitHub token">
-    <p><button class="btn ink" id="saveToken">Connect</button></p>
-  </div>
+<main id="setup" class="connect" hidden>
+  <h1>Autopilot</h1>
+  <p>Connect once on this device. Paste a fine-grained GitHub token that can read and write only your <b>autopilot</b> repo
+    (Contents: read and write, Issues: read and write). It stays in this browser.</p>
+  <input id="token" type="password" autocomplete="off" placeholder="github_pat_…" aria-label="GitHub token">
+  <div class="actions"><button class="btn primary" id="saveToken">Connect</button></div>
 </main>
 
 <div id="app" class="wrap" hidden>
-  <!-- left: the display and the switches -->
+  <!-- left: today's log page and the controls -->
   <section class="left" aria-label="Autopilot status and mode">
-    <header><h1>Autopilot</h1><span class="small muted" id="refreshed"></span></header>
-    <div class="screen" aria-live="polite">
+    <div class="top"><h1>Autopilot</h1><span class="small faint" id="refreshed"></span></div>
+    <div class="status" aria-live="polite">
       <div class="state"><span class="lamp" id="lamp"></span><span id="stateText">Loading</span></div>
       <p class="nowline" id="nowLine"></p>
-      <details class="more" id="more"><summary>Task details</summary><dl class="meta" id="meta"></dl></details>
+      <div class="strip" id="strip" title="Today's runs, IST: tall ticks did work, short ones only checked in"></div>
+      <div class="strip-hours"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
       <div class="gauge"><div class="track"><div class="fill" id="fill"></div></div><p id="gaugeText"></p></div>
+      <details class="more" id="more"><summary>Task details</summary><dl class="meta" id="meta"></dl></details>
       <div class="ack" id="ack"></div>
     </div>
     <div class="modes" role="group" aria-label="Mode">
-      <button class="switch" data-mode="running" style="--c:var(--green)"><i class="led"></i><b>Full speed</b><small>Builds until the daily limit</small></button>
-      <button class="switch" data-mode="light" style="--c:var(--amber)"><i class="led"></i><b>Light</b><small>Docs and small fixes only</small></button>
-      <button class="switch" data-mode="finish-then-pause" style="--c:var(--amber)"><i class="led"></i><b>Finish, then stop</b><small>Wraps up the current task</small></button>
-      <button class="switch" data-mode="paused" style="--c:var(--red)"><i class="led"></i><b>Stop</b><small>Saves its work and stops</small></button>
+      <button class="switch" data-mode="running" style="--c:var(--go)"><b>Full speed</b><small>Builds until the daily limit</small></button>
+      <button class="switch" data-mode="light" style="--c:var(--accent)"><b>Light</b><small>Docs and small fixes only</small></button>
+      <button class="switch" data-mode="finish-then-pause" style="--c:var(--accent)"><b>Finish, then stop</b><small>Wraps up the current task</small></button>
+      <button class="switch" data-mode="paused" style="--c:var(--stop)"><b>Stop</b><small>Saves its work and stops</small></button>
     </div>
-    <div class="chips pauses" role="group" aria-label="Pause for a while">
-      <span class="lbl">Pause</span><button class="chip" data-hours="1">1 h</button><button class="chip" data-hours="3">3 h</button>
+    <div class="pauses" role="group" aria-label="Pause for a while">
+      <span class="lbl">Pause for</span><button class="chip" data-hours="1">1 h</button><button class="chip" data-hours="3">3 h</button>
       <button class="chip" data-hours="5">5 h</button><button class="chip" data-hours="12">12 h</button>
       <button class="chip" id="resume">Resume</button>
     </div>
@@ -243,21 +264,33 @@ hr{border:0;border-top:var(--line) solid var(--panel-3);margin:var(--s5) 0}
       <button class="tab" role="tab" aria-selected="false" aria-controls="p-ideas" id="t-ideas">Ideas <span class="badge" id="ideaCount" hidden>0</span></button>
       <button class="tab" role="tab" aria-selected="false" aria-controls="p-proj" id="t-proj">Projects</button>
       <button class="tab" role="tab" aria-selected="false" aria-controls="p-msg" id="t-msg">Message</button>
-      <button class="tab" role="tab" aria-selected="false" aria-controls="p-act" id="t-act">Activity</button>
-      <button class="tab" role="tab" aria-selected="false" aria-controls="p-set" id="t-set">Settings</button>
+      <button class="tab" role="tab" aria-selected="false" aria-controls="p-more" id="t-more">More</button>
     </nav>
 
     <div role="tabpanel" id="p-attn" aria-labelledby="t-attn"><div id="attn"></div></div>
 
     <div role="tabpanel" id="p-ideas" aria-labelledby="t-ideas" hidden>
-      <div class="pitch">
-        <h2>Pitch an idea</h2>
-        <p class="small muted">Describe it roughly. The autopilot looks for what already exists, puts it to the council, and replies here with directions and questions, within minutes while it's running.</p>
-        <textarea id="pitchText" placeholder="e.g. Simulated testers with different user profiles who try my apps and give weighted feedback"></textarea>
-        <p><button class="btn ink" id="sendPitch">Send to the council</button></p>
+      <div class="newidea">
+        <h2>New idea</h2>
+        <p class="small muted" style="margin:0">Ask for one, or pitch your own. The autopilot researches it and puts it to the council.</p>
+        <div class="actions">
+          <button class="btn primary" id="genOpen">Generate an idea for me</button>
+          <button class="btn" id="pitchOpen">Pitch my own</button>
+        </div>
+        <div class="replybox" id="genBox" hidden>
+          <p class="small muted">Optional: point it somewhere. Leave empty and it picks from what you like. The card appears under To review, usually within the hour while it's running.</p>
+          <input type="text" id="genFocus" placeholder="e.g. Android, health, something I can test with my buds">
+          <div class="actions"><button class="btn primary" id="sendGen">Generate</button><button class="btn text" id="genCancel">Cancel</button></div>
+        </div>
+        <div class="replybox" id="pitchBox" hidden>
+          <p class="small muted">Describe it roughly. The autopilot looks for what already exists, puts it to the council, and replies here with directions and questions.</p>
+          <textarea id="pitchText" placeholder="e.g. Simulated testers with different user profiles who try my apps and give weighted feedback"></textarea>
+          <div class="actions"><button class="btn primary" id="sendPitch">Send to the council</button><button class="btn text" id="pitchCancel">Cancel</button></div>
+        </div>
+        <p class="small" id="genNote"></p>
         <div id="pitches"></div>
       </div>
-      <div class="chips seg" id="ideaFilters" role="group" aria-label="Show ideas">
+      <div class="filters" id="ideaFilters" role="group" aria-label="Show ideas">
         <button class="chip" data-ifilter="new" aria-pressed="true">To review</button>
         <button class="chip" data-ifilter="approved">Approved</button>
         <button class="chip" data-ifilter="later">Saved for later</button>
@@ -275,36 +308,35 @@ hr{border:0;border-top:var(--line) solid var(--panel-3);margin:var(--s5) 0}
 
     <div role="tabpanel" id="p-msg" aria-labelledby="t-msg" hidden>
       <h2>Tell the autopilot something</h2>
-      <p class="small muted">It reads messages within about 5 minutes and replies on the same thread.</p>
+      <p class="small muted">It reads messages within about 5 minutes while it's running, and replies on the same thread.</p>
       <textarea id="msgText" placeholder="e.g. Work on the Autopilot App whenever EarControl is waiting on me"></textarea>
       <div class="chips">
         <button class="chip" data-preset="Send me a short summary of where every project stands and what you need from me.">Ask for a summary</button>
         <button class="chip" data-preset="After the current milestone, send me a test build and a short summary of what changed.">Ask for a test build</button>
         <button class="chip" data-preset="Write a plain-language summary of everything done today into the project's LEARN notes.">Summarise today</button>
       </div>
-      <p><button class="btn ink" id="sendMsg">Send message</button></p>
+      <div class="actions"><button class="btn primary" id="sendMsg">Send message</button></div>
       <h3 class="sep">Your messages</h3>
       <ul class="log" id="msgs"></ul>
     </div>
 
-    <div role="tabpanel" id="p-act" aria-labelledby="t-act" hidden>
-      <h2>Last 7 days</h2>
+    <div role="tabpanel" id="p-more" aria-labelledby="t-more" hidden>
+      <h2>Settings</h2>
+      <div class="field"><label>Daily limit</label>
+        <div class="stepper"><button class="btn" id="capDown" aria-label="Less">−</button><output id="capVal">5</output><button class="btn" id="capUp" aria-label="More">+</button><span class="muted">hours a day</span></div></div>
+      <div class="field"><label for="quiet">Quiet hours (IST)</label>
+        <input type="text" id="quiet" placeholder="e.g. 18-23, 1-6  (leave empty for none)"></div>
+      <div class="actions"><button class="btn primary" id="saveSettings">Save settings</button></div>
+      <hr>
+      <p class="small muted">Connected to <a id="repoLink" target="_blank" rel="noopener"></a>. Changes you make here are commits and comments by you.</p>
+      <div class="actions"><button class="btn" id="refresh">Refresh now</button><button class="btn danger" id="forget">Disconnect this device</button></div>
+      <h2 class="sep">Last 7 days</h2>
       <div class="week" id="week"></div>
       <p class="small muted" id="weekText"></p>
       <h2 class="sep">Recent runs</h2>
       <ul class="log" id="log"></ul>
     </div>
 
-    <div role="tabpanel" id="p-set" aria-labelledby="t-set" hidden>
-      <div class="field"><label>Daily limit</label>
-        <div class="stepper"><button class="btn" id="capDown" aria-label="Less">−</button><output id="capVal">5</output><button class="btn" id="capUp" aria-label="More">+</button><span>hours a day</span></div></div>
-      <div class="field"><label for="quiet">Quiet hours (IST)</label>
-        <input type="text" id="quiet" placeholder="e.g. 18-23, 1-6  (leave empty for none)"></div>
-      <p><button class="btn ink" id="saveSettings">Save settings</button></p>
-      <hr>
-      <p class="small muted">Connected to <a id="repoLink" target="_blank" rel="noopener"></a>. Changes you make here are commits and comments by you.</p>
-      <p><button class="btn" id="refresh">Refresh now</button> <button class="btn stop" id="forget">Disconnect this device</button></p>
-    </div>
   </section>
 </div>
 <div class="toast" id="toast" role="status"></div>
@@ -351,7 +383,12 @@ async function gh(path,opts={}){
   if(get&&r.ok&&r.headers.get("ETag")){const body=await r.clone().text();etags.set(key,{etag:r.headers.get("ETag"),body})}
   return r;
 }
-async function file(path){const r=await gh(`/contents/${path}`);if(r.status===404)return null;if(!r.ok)throw new Error(`${path} ${r.status}`);const j=await r.json();return{text:dec(j.content),sha:j.sha}}
+async function file(path){const r=await gh(`/contents/${path}`);if(r.status===404)return null;if(!r.ok)throw new Error(`${path} ${r.status}`);const j=await r.json();
+  if(typeof j.content!=="string")return null; return{text:dec(j.content),sha:j.sha}}
+/* one failing source never blanks the panel: it falls back and is named in a toast */
+let loadErrors=[];
+const safe=(p,name,fallback)=>p.catch(e=>{if(e.message==="401")throw e;loadErrors.push(name);return fallback});
+const list=(path,name)=>safe(gh(path).then(r=>{if(!r.ok)throw new Error(String(r.status));return r.json()}),name,[]);
 const json=f=>{try{return f?JSON.parse(f.text):null}catch{return null}};
 
 async function writeControl(changes,msg){
@@ -364,24 +401,36 @@ async function writeControl(changes,msg){
   }
   toast("The settings changed at the same moment. Try again.");
 }
-async function comment(n,body,done){
+async function comment(n,body,done,box){
   const r=await gh(`/issues/${n}/comments`,{method:"POST",body:JSON.stringify({body})});
-  if(r.ok){toast(done);load()}else toast(`Couldn't post: GitHub answered ${r.status}. The token needs Issues: read and write.`);
+  if(r.ok){if(box){box.hidden=true;box.querySelector("textarea").value="";if(box.contains(document.activeElement))document.activeElement.blur()}toast(done);load()}else toast(`Couldn't post: GitHub answered ${r.status}. The token needs Issues: read and write.`);
 }
 
 /* ---------- render ---------- */
+/* the scheduled task fires at :21 IST every hour */
+function nextCheck(){const d=istNow();if(d.getUTCMinutes()>=21)d.setUTCHours(d.getUTCHours()+1);d.setUTCMinutes(21);return istStamp(d).slice(11)}
+function renderStrip(alive){
+  const today=istDay(istNow()), ticks=[];
+  for(const l of (data.runlog||"").split("\n")){const m=l.match(/^- (\d{4}-\d{2}-\d{2}) (\d{2}):(\d{2}) IST/);if(m&&m[1]===today)ticks.push([+m[2]*60+ +m[3],/nothing workable|idle run|nothing to do/i.test(l)])}
+  const now=istNow(), nowMin=now.getUTCHours()*60+now.getUTCMinutes(), pct=m=>(m/1440*100).toFixed(2)+"%";
+  const hm=t=>`${String(Math.floor(t/60)).padStart(2,"0")}:${String(t%60).padStart(2,"0")}`;
+  $("#strip").innerHTML=ticks.map(([t,idle])=>`<i class="${idle?"idle":""}" style="left:${pct(t)}" title="${idle?"Checked in":"Worked"} at ${hm(t)}"></i>`).join("")
+    +(alive?`<i class="cur" style="left:${pct(nowMin)}"></i>`:"")+`<b style="left:${pct(nowMin)}" title="Now, ${hm(nowMin)}"></b>`;
+  const worked=ticks.filter(t=>!t[1]).length;
+  $("#strip").setAttribute("aria-label",`${ticks.length} run${ticks.length===1?"":"s"} today, ${worked} with work done`);
+}
 function renderStatus(){
   const {status,ctrl,usage,lock}=data;
   const mode=field(ctrl,"mode")||"running", pu=field(ctrl,"pause_until"), cap=Number(field(ctrl,"daily_cap_hours")||5);
   const timed=pu&&pu>istStamp(istNow()), paused=mode==="paused"||timed;
   const alive=lock?(Date.now()-new Date(lock.trim()))/6e4<30:false;
   let label,c,pulse=false;
-  if(paused&&alive){label="Stopping after this step";c="var(--amber)"}
-  else if(paused){label=timed&&mode!=="paused"?`Paused until ${pu.slice(11)}`:"Stopped";c="var(--red)"}
-  else if(alive){label={light:"Running light","finish-then-pause":"Finishing its task"}[mode]||"Running";c=mode==="running"?"var(--green)":"var(--amber)";pulse=true}
-  else if(status&&status.state==="cap reached"){label="Done for today";c="var(--amber)"}
-  else{label="Idle, restarts within the hour";c="var(--off)"}
-  $("#stateText").textContent=label;
+  if(paused&&alive){label="Stopping after this step";c="var(--accent)"}
+  else if(paused){label=timed&&mode!=="paused"?`Paused until ${pu.slice(11)}`:"Stopped";c="var(--stop)"}
+  else if(alive){label={light:"Running light","finish-then-pause":"Finishing its task"}[mode]||"Running";c=mode==="running"?"var(--go)":"var(--accent)";pulse=true}
+  else if(status&&status.state==="cap reached"){label="Done for today";c="var(--accent)"}
+  else{label=`Next check at ${nextCheck()}`;c="var(--off)"}
+  $("#stateText").textContent=label;renderStrip(alive);
   const L=$("#lamp");L.style.background=c;L.style.setProperty("--lc",c);L.classList.toggle("lit",c!=="var(--off)");L.classList.toggle("pulse",pulse);
   const rows=[];
   if(status){[["Project",status.project],["Task",status.task],["Tests",status.tests],["Next",status.next]].forEach(r=>r[1]&&rows.push(r));rows.push(["Updated",ago(status.updated)])}
@@ -405,28 +454,45 @@ function renderStatus(){
 }
 
 function renderAttention(){
-  const items=data.issues.filter(i=>i.labels.some(l=>["gate","needs-you"].includes(l.name)));
+  const isGate=i=>i.labels.some(l=>l.name==="gate");
+  const items=data.issues.filter(i=>i.labels.some(l=>["gate","needs-you"].includes(l.name)))
+    .sort((a,b)=>(isGate(b)-isGate(a))||(new Date(b.created_at)-new Date(a.created_at)));
   const b=$("#attnCount");b.hidden=!items.length;b.textContent=items.length;
   if(!items.length){$("#attn").innerHTML=`<div class="empty">Nothing needs you right now. Approvals and phone tests will appear here.</div>`;return}
   $("#attn").innerHTML=items.map(i=>{
     const names=i.labels.map(l=>l.name), gate=names.includes("gate");
-    const kind=gate?`Approval: ${names.filter(n=>!["gate"].includes(n)).join(", ")||"gate"}`:"Needs you: test or answer";
-    const cs=(data.comments[i.number]||[]).slice(-3).map(c=>`<p><b>${c.performed_via_github_app?"Autopilot":"You"}</b> · ${ago(c.created_at)}<br>${esc(c.body).slice(0,500)}</p>`).join("");
+    const what=names.filter(n=>!["gate","needs-you"].includes(n)).join(", ");
+    const kind=gate?`Approval${what?`: ${what}`:""}`:"Your turn";
+    const title=i.title.replace(/^\s*(needs-you|gate)\s*[:\-–]\s*/i,"");
+    const all=(data.comments[i.number]||[]), one=c=>{const b=clean(c.body);return`<p>${who(c)} <span class="faint">${ago(c.created_at)}</span><br>${esc(b.length>280?b.slice(0,280)+"…":b)}</p>`};
+    const cs=all.length?one(all[all.length-1])+(all.length>1?`<details class="full"><summary>${all.length-1} earlier repl${all.length>2?"ies":"y"}</summary>${all.slice(-6,-1).map(one).join("")}</details>`:""):"";
     return`<article class="item ${gate?"urgent":""}">
-      <span class="kind">${esc(kind)}, opened ${ago(i.created_at)}</span>
-      <h3><a href="${i.html_url}" target="_blank" rel="noopener">#${i.number} ${esc(i.title)}</a></h3>
-      <div class="md">${md(i.body)}</div>
+      <div class="kind"><span class="tag">${esc(kind)}</span><span class="when">#${i.number} · ${ago(i.created_at)}</span></div>
+      <h3><a href="${i.html_url}" target="_blank" rel="noopener">${esc(title)}</a></h3>
+      ${summary(i.body)}
       ${cs?`<div class="comments">${cs}</div>`:""}
       <div class="actions">
-        ${gate?`<button class="btn go" data-approve="${i.number}">Approve</button><button class="btn stop" data-reject="${i.number}">Reject…</button>`:""}
-        <button class="btn" data-reply="${i.number}">${gate?"Ask for changes…":"Reply…"}</button>
+        ${gate?`<button class="btn go" data-approve="${i.number}">Approve</button><button class="btn text" data-reply="${i.number}">Ask for changes</button><button class="btn danger" data-reject="${i.number}">Reject</button>`
+          :`<button class="btn primary" data-reply="${i.number}">Reply</button>`}
       </div>
       <div class="replybox" id="rb-${i.number}" hidden>
         <textarea placeholder="${gate?"What should change? (for Reject: the reason)":"Your answer, test result or link"}"></textarea>
-        <p><button class="btn ink" data-send="${i.number}">Send</button></p>
+        <div class="actions"><button class="btn primary" data-send="${i.number}">Send</button><button class="btn text" data-cancel="rb-${i.number}">Cancel</button></div>
       </div></article>`}).join("");
 }
 
+/* first paragraph (up to ~280 characters) up front, the whole text one tap away */
+const who=c=>c.performed_via_github_app?`<span class="who bot">Autopilot</span>`:`<span class="who">You</span>`;
+/* drop the tool footer the autopilot appends to its comments */
+const clean=b=>(b||"").replace(/\n*-{3,}\s*\n_Generated by[^\n]*_?\s*$/i,"").trim();
+function summary(body){
+  const text=(body||"").trim(), first=text.split(/\n{2,}/)[0]||"";
+  const short=first.length>280?first.slice(0,first.lastIndexOf(" ",280)>0?first.lastIndexOf(" ",280):280)+"…":first;
+  if(short===text)return`<div class="md">${md(text)}</div>`;
+  return`<div class="md">${md(short)}</div><details class="full"><summary>Show full details</summary><div class="md">${md(text)}</div></details>`;
+}
+/* the personal-value field: label from control.yml; an explicit empty label hides it */
+function valueLabel(){const c=data.ctrl||"";if(!/^idea_value_label:/m.test(c))return"CV value";return field(c,"idea_value_label")}
 let ideaFilter="new", openCards={};
 function ownerDecision(n){
   const cs=(data.ideaComments[n]||[]).filter(c=>!c.performed_via_github_app);
@@ -444,20 +510,21 @@ function renderIdeas(){
   if(!list.length){$("#ideas").innerHTML=`<div class="empty">${ideaFilter==="new"?"No new ideas right now. The ideas helper adds one at a time while projects are being built.":"Nothing here yet."}</div>`;return}
   const said={approve:"Approved by you. The autopilot files it at its next check.",later:"Saved for later by you.",reject:"Rejected by you, with your reason.",comment:"You suggested changes. A revised card will come back here."};
   $("#ideas").innerHTML=list.map(i=>{
-    const dec=ownerDecision(i.issue);
-    const facts=[["Impact",i.impact],[field(data.ctrl,"idea_value_label")||"CV value",i.cv],["Effort",i.effort],["Needs from you",i.needs_you],["Council",i.council]].filter(f=>f[1]);
+    const dec=i.issue?ownerDecision(i.issue):null;
+    const facts=[["Impact",i.impact],[valueLabel(),i.cv],["Effort",i.effort],["Needs from you",i.needs_you]].filter(f=>f[0]&&f[1]);
     return`<article class="idea" id="idea-${esc(i.slug)}"><h3>${esc(i.title)}</h3><p class="one">${esc(i.oneliner)}</p>
-      <dl class="facts">${facts.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
+      <dl class="facts">${facts.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd${String(v).length>40?' class="long"':""}>${esc(v)}</dd></div>`).join("")}</dl>
+      ${i.council?`<p class="verdict"><b>Council:</b> ${esc(i.council)}</p>`:""}
       <details data-card="${esc(i.slug)}" ${openCards[i.slug]?"open":""}><summary>Read the full idea</summary><div class="md" id="card-${esc(i.slug)}">${openCards[i.slug]||"Loading…"}</div></details>
       ${dec?`<p class="decided">${said[dec]}</p>`:""}
-      <div class="actions">
+      ${i.issue?`<div class="actions">
         ${i.status!=="approved"?`<button class="btn go" data-iact="approve" data-n="${i.issue}">Approve</button>`:""}
         ${i.status!=="later"?`<button class="btn" data-iact="later" data-n="${i.issue}">Save for later</button>`:""}
-        ${i.status!=="rejected"?`<button class="btn stop" data-iact="reject" data-n="${i.issue}">Reject…</button>`:""}
-        <button class="btn" data-iact="change" data-n="${i.issue}">Suggest changes…</button>
-      </div>
+        <button class="btn text" data-iact="change" data-n="${i.issue}">Suggest changes</button>
+        ${i.status!=="rejected"?`<button class="btn danger" data-iact="reject" data-n="${i.issue}">Reject</button>`:""}
+      </div>`:`<p class="small faint">Decided in chat; no issue to act on.</p>`}
       <div class="replybox" id="ib-${i.issue}" hidden><textarea></textarea>
-        <p><button class="btn ink" data-isend="${i.issue}">Send</button></p></div></article>`}).join("");
+        <div class="actions"><button class="btn primary" data-isend="${i.issue}">Send</button><button class="btn text" data-cancel="ib-${i.issue}">Cancel</button></div></div></article>`}).join("");
 }
 document.addEventListener("toggle",async e=>{
   const d=e.target; if(!d.dataset||!d.dataset.card||!d.open||openCards[d.dataset.card])return;
@@ -465,23 +532,27 @@ document.addEventListener("toggle",async e=>{
   $(`#card-${d.dataset.card}`).innerHTML=openCards[d.dataset.card];
 },true);
 function renderPitches(){
-  const ps=data.pitches||[];
+  const ps=[...(data.pitches||[]),...(data.requests||[])].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+  const pending=(data.requests||[]).find(r=>r.state==="open");
+  $("#genOpen").disabled=!!pending;
+  $("#genNote").textContent=pending?`Idea requested ${ago(pending.created_at)}. It will appear under To review when it's ready.`:"";
   $("#pitches").innerHTML=ps.slice(0,6).map(p=>{
-    const cs=(data.pitchComments[p.number]||[]).map(c=>`<div class="md"><span class="who">${c.performed_via_github_app?"Autopilot":"You"}</span> · ${ago(c.created_at)}${md(c.body)}</div>`).join("");
-    return`<div class="thread"><div class="md"><span class="who">You</span> · ${ago(p.created_at)} · ${p.state==="closed"?"done":"open"}${md(p.body)}</div>${cs||`<p class="small muted">Waiting for the council's reply.</p>`}
-      ${p.state==="open"?`<div class="actions"><button class="btn" data-reply="${p.number}">Reply…</button></div>
-      <div class="replybox" id="rb-${p.number}" hidden><textarea placeholder="Answer its questions, push back, or say: make it an idea card"></textarea><p><button class="btn ink" data-send="${p.number}">Send</button></p></div>`:""}</div>`}).join("");
+    const isReq=(p.labels||[]).some(l=>l.name==="idea-request");
+    const cs=(data.pitchComments[p.number]||[]).map(c=>`<div class="md">${who(c)} <span class="faint">${ago(c.created_at)}</span>${md(clean(c.body))}</div>`).join("");
+    const what=isReq?`<p><b>Generate an idea</b>${p.body?`: ${esc(p.body)}`:""}</p>`:md(p.body);
+    return`<div class="thread"><div class="md"><span class="who">You</span> <span class="faint">${ago(p.created_at)} · ${p.state==="closed"?"done":"open"}</span>${what}</div>${cs||`<p class="small muted">${isReq?"Waiting for the autopilot to pick it up.":"Waiting for the council's reply."}</p>`}
+      ${p.state==="open"?`<div class="actions"><button class="btn text" data-reply="${p.number}">Reply</button></div>
+      <div class="replybox" id="rb-${p.number}" hidden><textarea placeholder="Answer its questions, push back, or say: make it an idea card"></textarea><div class="actions"><button class="btn primary" data-send="${p.number}">Send</button><button class="btn text" data-cancel="rb-${p.number}">Cancel</button></div></div>`:""}</div>`}).join("");
 }
 function renderProjects(){
   const ps=(data.status&&data.status.projects)||[];
   $("#projects").innerHTML=ps.length?ps.map(p=>{
-    const ci=p.ci==="green"?"var(--green)":p.ci==="red"?"var(--red)":p.ci==="running"?"var(--amber)":"var(--off)";
+    const ci=p.ci==="green"?"var(--go)":p.ci==="red"?"var(--stop)":p.ci==="running"?"var(--accent)":"var(--off)";
     const prs=(p.open_prs||[]).map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">PR #${x.number} ${esc(x.title)}</a>`).join("<br>");
-    return`<div class="proj"><div><h3>${esc(p.name||p.slug)}</h3>
-      <div class="small muted">${esc(p.repo||"")}</div>
+    return`<div class="proj"><div class="head"><h3>${esc(p.name||p.slug)}</h3>${p.phase?`<span class="phase">${esc(p.phase)}</span>`:""}</div>
+      <div class="small faint">${esc(p.repo||"")}</div>
       <p>${p.next?`<b>Next:</b> ${esc(p.next)}`:""}${p.blocked_on?`<br><b>Waiting on:</b> ${esc(p.blocked_on)}`:""}</p>
-      ${p.ci?`<span class="ci"><i style="background:${ci}"></i>CI ${esc(p.ci)}</span>`:""}${prs?`<p class="small">${prs}</p>`:""}</div>
-      <span class="phase">${esc(p.phase||"")}</span></div>`}).join("")
+      ${p.ci?`<span class="ci"><i style="background:${ci}"></i>CI ${esc(p.ci)}</span>`:""}${prs?`<p class="small">${prs}</p>`:""}</div>`}).join("")
     :`<div class="empty">The project list appears after the next run publishes it.</div>`;
   $("#maps").innerHTML=data.maps.length?data.maps.map(s=>`<button class="chip" data-map="${esc(s)}">Open ${esc(s)} map</button>`).join(""):`<span class="small muted">No maps yet.</span>`;
 }
@@ -489,7 +560,7 @@ function renderProjects(){
 function renderMessages(){
   const ms=data.allInstr;
   $("#msgs").innerHTML=ms.length?ms.slice(0,8).map(i=>`<li><a href="${i.html_url}" target="_blank" rel="noopener">${esc(i.title)}</a><br>
-    <span class="small muted">${i.state==="closed"?"Done":"Waiting to be picked up"} · sent ${ago(i.created_at)}${i.comments?` · ${i.comments} repl${i.comments>1?"ies":"y"}`:""}</span></li>`).join("")
+    <span class="small faint">${i.state==="closed"?"Done":"Waiting to be picked up"} · sent ${ago(i.created_at)}${i.comments?` · ${i.comments} repl${i.comments>1?"ies":"y"}`:""}</span></li>`).join("")
     :`<li class="muted">No messages yet.</li>`;
 }
 
@@ -501,7 +572,7 @@ function renderActivity(){
     <span class="b" style="height:${Math.max(2,m/max*100)}%"></span>${d.toLocaleDateString([], {weekday:"short", timeZone:"UTC"})}</div>`}).join("");
   $("#weekText").textContent=`${Math.floor(total/60)} h ${total%60} min this week. Daily limit ${cap/60} h.`;
   const entries=(data.runlog||"").split("\n").filter(l=>l.startsWith("- ")).slice(-8).reverse();
-  $("#log").innerHTML=entries.map(e=>`<li>${esc(e.slice(2,520))}${e.length>520?"…":""}</li>`).join("")||`<li class="muted">No runs logged yet.</li>`;
+  $("#log").innerHTML=entries.map(e=>{const t=e.slice(2);return t.length>240?`<li><details class="full"><summary>${esc(t.slice(0,t.lastIndexOf(" ",240)))}…</summary>${esc(t)}</details></li>`:`<li>${esc(t)}</li>`}).join("")||`<li class="muted">No runs logged yet.</li>`;
 }
 
 /* ---------- load ---------- */
@@ -511,25 +582,35 @@ function userBusy(){ // typing, or a reply box is open: don't rebuild those part
   return [...document.querySelectorAll(".replybox")].some(b=>!b.hidden);
 }
 async function load(){
+  loadErrors=[];
   try{
-    const [st,ctrl,us,lock,log,open,instr,mapsDir,ideasF,ideaIssues,pitches]=await Promise.all([
-      file("autopilot/status.json"),file("autopilot/control.yml"),file("autopilot/usage.json"),file("autopilot/LOCK"),file("autopilot/runs/RUNLOG.md"),
-      gh("/issues?state=open&per_page=50").then(r=>r.ok?r.json():[]),
-      gh("/issues?state=all&labels=instruction&per_page=10").then(r=>r.ok?r.json():[]),
-      gh("/contents/autopilot/research").then(r=>r.ok?r.json():[]),
-      file("ideas/index.json"),
-      gh("/issues?state=all&labels=idea&per_page=50").then(r=>r.ok?r.json():[]),
-      gh("/issues?state=all&labels=idea-pitch&per_page=10").then(r=>r.ok?r.json():[])]);
+    const [st,ctrl,us,lock,log,open,instr,mapsDir,ideasF,ideaIssues,pitches,requests]=await Promise.all([
+      safe(file("autopilot/status.json"),"status",null),safe(file("autopilot/control.yml"),"controls",null),
+      safe(file("autopilot/usage.json"),"usage",null),safe(file("autopilot/LOCK"),"heartbeat",null),
+      safe(file("autopilot/runs/RUNLOG.md"),"run log",null),
+      list("/issues?state=open&per_page=50","inbox"),
+      list("/issues?state=all&labels=instruction&per_page=20","messages"),
+      list("/contents/autopilot/research","code maps"),
+      safe(file("ideas/index.json"),"ideas",null),
+      list("/issues?state=all&labels=idea&per_page=50","idea decisions"),
+      list("/issues?state=all&labels=idea-pitch&per_page=10","pitches"),
+      list("/issues?state=all&labels=idea-request&per_page=10","idea requests")]);
     const issues=open.filter(i=>!i.pull_request);
     const attn=issues.filter(i=>i.labels.some(l=>["gate","needs-you"].includes(l.name)));
-    const comments={};await Promise.all(attn.map(async i=>{if(i.comments){const r=await gh(`/issues/${i.number}/comments?per_page=20`);comments[i.number]=r.ok?await r.json():[]}}));
+    const comments={};
+    const fetchComments=(arr,into,per)=>Promise.all(arr.filter(i=>i.comments).map(async i=>{
+      try{const r=await gh(`/issues/${i.number}/comments?per_page=${per}`);into[i.number]=r.ok?await r.json():[]}catch(e){if(e.message==="401")throw e;into[i.number]=[]}}));
+    const own=x=>x.filter(i=>!i.pull_request);
     data={status:json(st),ctrl:ctrl?ctrl.text:"",ctrlSha:ctrl?ctrl.sha:"",usage:json(us),lock:lock&&lock.text,runlog:log&&log.text,issues,comments,
-      allInstr:instr.filter(i=>!i.pull_request&&!i.labels.some(l=>l.name==='idea-pitch')),maps:Array.isArray(mapsDir)?mapsDir.filter(d=>d.type==="dir").map(d=>d.name):[],
-      ideas:(json(ideasF)||{ideas:[]}).ideas,ideaIssues:Object.fromEntries(ideaIssues.map(i=>[i.number,i])),ideaComments:{},pitches:pitches.filter(i=>!i.pull_request),pitchComments:{}};
-    await Promise.all(data.pitches.filter(i=>i.comments).map(async i=>{const r=await gh(`/issues/${i.number}/comments?per_page=30`);data.pitchComments[i.number]=r.ok?await r.json():[]}));
-    await Promise.all(Object.values(data.ideaIssues).filter(i=>i.comments).map(async i=>{const r=await gh(`/issues/${i.number}/comments?per_page=30`);data.ideaComments[i.number]=r.ok?await r.json():[]}));
+      allInstr:own(instr).filter(i=>!i.labels.some(l=>["idea-pitch","idea-request"].includes(l.name))),
+      maps:Array.isArray(mapsDir)?mapsDir.filter(d=>d.type==="dir").map(d=>d.name):[],
+      ideas:(json(ideasF)||{ideas:[]}).ideas,ideaIssues:Object.fromEntries(own(ideaIssues).map(i=>[i.number,i])),ideaComments:{},
+      pitches:own(pitches),requests:own(requests),pitchComments:{}};
+    await Promise.all([fetchComments(attn,comments,20),fetchComments([...data.pitches,...data.requests],data.pitchComments,30),
+      fetchComments(Object.values(data.ideaIssues),data.ideaComments,30)]);
     renderStatus();renderProjects();renderActivity();
     if(!userBusy()){renderAttention();renderIdeas();renderMessages()}
+    if(loadErrors.length)toast(`Couldn't load: ${loadErrors.join(", ")}. Showing the rest.`);
   }catch(e){if(e.message!=="401")toast(`Couldn't load: ${e.message}`)}
 }
 
@@ -553,9 +634,11 @@ $("#saveSettings").onclick=()=>{
 document.addEventListener("click",async e=>{
   const t=e.target.closest("button");if(!t)return;
   if(t.dataset.approve){if(confirm(`Approve #${t.dataset.approve}?`))comment(t.dataset.approve,"/approve","Approved")}
-  if(t.dataset.reject||t.dataset.reply){const n=t.dataset.reject||t.dataset.reply,box=$(`#rb-${n}`);box.hidden=false;box.dataset.reject=t.dataset.reject?"1":"";box.querySelector("textarea").focus()}
+  if(t.dataset.reject||t.dataset.reply){const n=t.dataset.reject||t.dataset.reply,box=$(`#rb-${n}`);box.hidden=false;box.dataset.reject=t.dataset.reject?"1":"";const ta=box.querySelector("textarea");
+    if(t.dataset.reject)ta.placeholder="Why not? The autopilot learns from your reason.";ta.focus()}
   if(t.dataset.send){const n=t.dataset.send,box=$(`#rb-${n}`),txt=box.querySelector("textarea").value.trim();if(!txt)return;
-    comment(n,box.dataset.reject?`/reject ${txt}`:txt,box.dataset.reject?"Rejected, with your reason":"Reply sent")}
+    comment(n,box.dataset.reject?`/reject ${txt}`:txt,box.dataset.reject?"Rejected, with your reason":"Reply sent",box)}
+  if(t.dataset.cancel){const box=$("#"+t.dataset.cancel);box.hidden=true;box.querySelector("textarea").value=""}
   if(t.dataset.ifilter){ideaFilter=t.dataset.ifilter;renderIdeas()}
   if(t.dataset.iact){const n=t.dataset.n,a=t.dataset.iact;
     if(a==="approve")comment(n,"/approve","Approved. It joins the build queue");
@@ -563,16 +646,26 @@ document.addEventListener("click",async e=>{
     if(a==="reject"||a==="change"){const box=$(`#ib-${n}`);box.hidden=false;box.dataset.mode=a;const ta=box.querySelector("textarea");
       ta.placeholder=a==="reject"?"Why not? (this teaches it what you don't want)":"What should change? e.g. make it Android-first, smaller scope, add X";ta.focus()}}
   if(t.dataset.isend){const n=t.dataset.isend,box=$(`#ib-${n}`),txt=box.querySelector("textarea").value.trim();if(!txt)return;
-    comment(n,box.dataset.mode==="reject"?`/reject ${txt}`:txt,box.dataset.mode==="reject"?"Rejected, with your reason":"Change request sent")}
+    comment(n,box.dataset.mode==="reject"?`/reject ${txt}`:txt,box.dataset.mode==="reject"?"Rejected, with your reason":"Change request sent",box)}
   if(t.dataset.preset){$("#msgText").value=t.dataset.preset;$("#msgText").focus()}
   if(t.dataset.map){toast("Opening the code map…");const r=await gh(`/contents/autopilot/research/${t.dataset.map}/graph/graph.html`,{headers:{Accept:"application/vnd.github.raw"}});
     if(!r.ok){toast("No map for this project yet.");return}
     const url=URL.createObjectURL(new Blob([await r.text()],{type:"text/html"}));window.open(url,"_blank")}
 });
+$("#genOpen").onclick=()=>{$("#pitchBox").hidden=true;$("#genBox").hidden=false;$("#genFocus").focus()};
+$("#pitchOpen").onclick=()=>{$("#genBox").hidden=true;$("#pitchBox").hidden=false;$("#pitchText").focus()};
+$("#genCancel").onclick=()=>{$("#genBox").hidden=true;$("#genFocus").value=""};
+$("#pitchCancel").onclick=()=>{$("#pitchBox").hidden=true;$("#pitchText").value=""};
+$("#sendGen").onclick=async()=>{
+  const focus=$("#genFocus").value.trim(), btn=$("#sendGen");btn.disabled=true;
+  const r=await gh("/issues",{method:"POST",body:JSON.stringify({title:`Generate an idea${focus?`: ${focus.slice(0,60)}`:""}`,body:focus,labels:["instruction","idea-request"]})});
+  btn.disabled=false;
+  if(r.ok){$("#genFocus").value="";$("#genBox").hidden=true;toast("Requested. The new idea card appears under To review when it's ready.");load()}
+  else toast(`Couldn't send: GitHub answered ${r.status}. The token needs Issues: read and write.`)};
 $("#sendPitch").onclick=async()=>{
   const body=$("#pitchText").value.trim();if(!body)return;
   const r=await gh("/issues",{method:"POST",body:JSON.stringify({title:`Pitch: ${body.split("\n")[0].slice(0,70)}`,body,labels:["instruction","idea-pitch"]})});
-  if(r.ok){$("#pitchText").value="";toast("Sent to the council. Its reply appears right here.");load()}
+  if(r.ok){$("#pitchText").value="";$("#pitchBox").hidden=true;toast("Sent to the council. Its reply appears right here.");load()}
   else toast(`Couldn't send: GitHub answered ${r.status}.`)};
 $("#sendMsg").onclick=async()=>{
   const body=$("#msgText").value.trim();if(!body)return;
