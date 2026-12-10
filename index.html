@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#04070A">
 <meta name="color-scheme" content="dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://unpkg.com/vis-network@9.1.6/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://api.github.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://unpkg.com/vis-network@9.1.6/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://api.github.com; img-src 'self' data: blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -276,6 +276,57 @@ hr{border:0;border-top:1px solid var(--line);margin:var(--s5) 0}
 .toast.err{border-color:var(--stop)}
 @media(min-width:960px){.toast{bottom:var(--s5)}}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+/* conversation view: full screen on a phone, a drawer on desktop */
+.tv-back{position:fixed;inset:0;background:rgba(2,5,7,.6);z-index:19;opacity:0;transition:opacity var(--mid)}
+.tv-back.on{opacity:1}
+.tv{position:fixed;z-index:20;inset:0;display:flex;flex-direction:column;background:var(--bg);transform:translateX(100%);transition:transform var(--mid) var(--ease)}
+.tv.on{transform:none}
+@media(min-width:960px){.tv{left:auto;width:min(680px,100%);border-left:1px solid var(--line);box-shadow:-20px 0 60px rgba(0,0,0,.5)}}
+.tv-head{display:flex;align-items:flex-start;gap:var(--s3);padding:var(--s3) var(--s4);border-bottom:1px solid var(--line);background:var(--surface)}
+.tv-head .tv-t{flex:1;min-width:0}
+.tv-head h2{font-size:var(--t1);margin:2px 0 0;overflow-wrap:anywhere}
+.tv-head .kind{margin:0}
+.tv-head a{flex:none;font:600 12px var(--display);color:var(--ink-3);padding-top:var(--s2)}
+.tv-scroll{flex:1;overflow-y:auto;padding:var(--s4);overscroll-behavior:contain}
+.msg{max-width:88%;margin:0 0 var(--s3);padding:var(--s3) var(--s4);border-radius:var(--r);background:var(--surface);border:1px solid var(--line)}
+.msg.me{margin-left:auto;background:var(--raised);border-color:var(--line-2)}
+.msg.bot{border-left:2px solid var(--cyan)}
+.msg.first{max-width:100%}
+.msg .meta{display:flex;gap:var(--s2);align-items:baseline;font-size:12px;margin-bottom:var(--s1)}
+.msg .md{margin:0;color:var(--ink)}
+.msg .md>:first-child{margin-top:0} .msg .md>:last-child{margin-bottom:0}
+.msg .cmd{font:600 12px var(--display);color:var(--cyan)}
+.md img.att{display:block;max-width:100%;max-height:420px;border-radius:var(--r);border:1px solid var(--line-2);margin:var(--s2) 0;background:var(--raised);min-height:60px;min-width:120px;cursor:zoom-in}
+.md a.file{display:inline-flex;gap:var(--s2);align-items:center;padding:var(--s1) var(--s3);border:1px solid var(--line-2);border-radius:var(--r);text-decoration:none;font:600 12px var(--display);margin:2px 0}
+.tv-wait{color:var(--ink-2);text-align:center;margin:var(--s4) 0}
+.tv-wait:empty{display:none}
+.tv-wait i{display:inline-block;width:6px;height:6px;margin:0 2px;border-radius:var(--pill);background:var(--cyan);animation:dot 1.2s infinite}
+.tv-wait i:nth-child(2){animation-delay:.2s}.tv-wait i:nth-child(3){animation-delay:.4s}
+@keyframes dot{0%,80%,100%{opacity:.2}40%{opacity:1}}
+.tv-actions{display:flex;flex-wrap:wrap;gap:var(--s2);padding:var(--s2) var(--s4) 0;border-top:1px solid var(--line);background:var(--surface)}
+.tv-actions:empty{display:none}
+.composer{padding:var(--s2) var(--s4) calc(var(--s3) + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line)}
+.tv-actions:not(:empty)+.composer{border-top:0}
+.composer .mode{display:flex;justify-content:space-between;align-items:center;gap:var(--s2);font:600 12px var(--display);color:var(--stop);margin-bottom:var(--s2)}
+.crow{display:flex;gap:var(--s2);align-items:flex-end}
+.crow textarea{min-height:44px;max-height:40vh;resize:none;padding:10px var(--s3)}
+.iconbtn{flex:none;width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--line-2);border-radius:var(--r);cursor:pointer;color:var(--ink-2);transition:all var(--fast);background:none}
+.iconbtn:hover{border-color:var(--cyan);color:var(--cyan)}
+.iconbtn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.crow .btn{flex:none;min-height:44px}
+.atts{display:flex;flex-wrap:wrap;gap:var(--s2);margin-bottom:var(--s2)}
+.atts:empty{display:none}
+.att-chip{position:relative;display:flex;align-items:center;gap:var(--s2);padding:var(--s1) var(--s2) var(--s1) var(--s1);border:1px solid var(--line-2);border-radius:var(--r);font-size:12px;max-width:220px;animation:rise var(--fast) var(--ease)}
+.att-chip img,.att-chip .ico{width:36px;height:36px;object-fit:cover;border-radius:4px;background:var(--raised);flex:none;display:grid;place-items:center;font:700 10px var(--display);color:var(--cyan)}
+.att-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.att-chip button{appearance:none;border:0;background:none;color:var(--ink-3);cursor:pointer;font-size:16px;padding:0 2px}
+.att-chip.up{border-color:var(--cyan)} .att-chip.up::after{content:"";position:absolute;left:0;bottom:0;height:2px;width:var(--p,0%);background:var(--cyan);transition:width var(--fast)}
+.att-chip.bad{border-color:var(--stop);color:var(--stop)}
+.hint{margin:var(--s2) 0 0}
+.tv.drag .tv-scroll{outline:2px dashed var(--cyan);outline-offset:-10px}
+.openconv{cursor:pointer}
+.lightbox{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.92);display:grid;place-items:center;padding:var(--s4);cursor:zoom-out;animation:open var(--fast)}
+.lightbox img{max-width:100%;max-height:100%;border-radius:var(--r)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -400,6 +451,28 @@ hr{border:0;border-top:1px solid var(--line);margin:var(--s5) 0}
     </div>
   </section>
 </div>
+<div class="tv-back" id="tvBack" hidden></div>
+<div class="tv" id="tv" role="dialog" aria-modal="true" aria-labelledby="tvTitle" hidden>
+  <header class="tv-head">
+    <button class="iconbtn" id="tvClose" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="tv-t"><div class="kind" id="tvKind"></div><h2 id="tvTitle"></h2></div>
+    <a id="tvLink" target="_blank" rel="noopener">GitHub</a>
+  </header>
+  <div class="tv-scroll" id="tvScroll"><div id="tvBody"></div><p class="tv-wait small" id="tvWait"></p></div>
+  <div class="tv-actions" id="tvActions"></div>
+  <div class="composer">
+    <div class="mode" id="cMode" hidden><span id="cModeText"></span><button class="btn text" id="cModeOff">Cancel</button></div>
+    <div class="atts" id="atts"></div>
+    <div class="crow">
+      <label class="iconbtn" title="Attach screenshots or files" aria-label="Attach screenshots or files">
+        <input type="file" id="fileIn" multiple hidden accept="image/*,.txt,.log,.json,.md,.csv,.pdf,.zip,.html">
+        <svg viewBox="0 0 24 24"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></svg></label>
+      <textarea id="cText" rows="1" placeholder="Reply or ask…"></textarea>
+      <button class="btn primary" id="cSend">Send</button>
+    </div>
+    <p class="small faint hint">📎 attaches reports, logs, screenshots (or paste them). Saved in your private repo.</p>
+  </div>
+</div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -418,12 +491,24 @@ function toast(t,err){const e=$("#toast");e.textContent=t;e.classList.toggle("er
 const field=(t,k)=>{const m=(t||"").match(new RegExp(`^${k}:\\s*(.*)$`,"m"));return m?m[1].trim().replace(/^"(.*)"$/,"$1"):""};
 const setField=(t,k,v)=>new RegExp(`^${k}:`,"m").test(t)?t.replace(new RegExp(`^${k}:.*$`,"m"),`${k}: ${v}`):t+`\n${k}: ${v}\n`;
 function md(s){return mdE(esc(s||""))}
+/* a link to a file in this repo → its path ("autopilot/uploads/12/x.webp"); anything else → null */
+function repoPath(u){const m=String(u).replace(/&amp;/g,"&").match(new RegExp(`^(?:https://github\\.com/${OWNER}/${REPO}|\\.\\.)/(?:blob|raw)/main/([^?#]+)`,"i"));return m?decodeURIComponent(m[1]):null}
+const imgCache=new Map();
+async function hydrateImages(root){
+  for(const im of root.querySelectorAll("img.att[data-path]:not([src])")){
+    const p=im.dataset.path;
+    if(!imgCache.has(p))imgCache.set(p,gh(`/contents/${p.split("/").map(encodeURIComponent).join("/")}`,{headers:{Accept:"application/vnd.github.raw"}})
+      .then(r=>r.ok?r.blob():null).then(b=>b?URL.createObjectURL(b):null).catch(()=>null));
+    imgCache.get(p).then(u=>{if(u)im.src=u;else im.alt="Couldn't load this attachment"});
+  }
+}
 function mdE(src){ // src is already escaped
   const blocks=src.replace(/\r/g,"").split(/\n```[^\n]*\n([\s\S]*?)\n```/);
   return blocks.map((b,i)=>{
     if(i%2)return`<pre><code>${b}</code></pre>`;
     return b.split(/\n{2,}/).map(p=>{
       const inline=x=>x.replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>")
+        .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g,(m,alt,u)=>{const p=repoPath(u);return p&&!p.includes("..")?`<img class="att" data-path="${esc(p)}" alt="${alt||"attachment"}">`:`<a href="${u}" target="_blank" rel="noopener">${alt||"image"}</a>`})
         .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
       const lines=p.split("\n").filter(l=>l.trim());if(!lines.length)return"";
       if(lines.every(l=>/^\s*[-*] /.test(l)))return`<ul>${lines.map(l=>`<li>${inline(l.replace(/^\s*[-*] /,""))}</li>`).join("")}</ul>`;
@@ -577,25 +662,25 @@ function renderAttention(){
   if(!items.length){put($("#attn"),`<div class="empty" data-k="empty">Nothing needs you right now. Approvals and phone tests appear here.</div>`);return}
   put($("#attn"),items.map(i=>{
     const names=i.labels.map(l=>l.name), gate=names.includes("gate");
-    const what=names.filter(n=>!["gate","needs-you"].includes(n)).join(", ");
-    const kind=gate?`Approval${what?`: ${what}`:""}`:"Your turn";
-    const title=i.title.replace(/^\s*(needs-you|gate|milestone|design)\s*[:\-–]\s*/i,"");
-    const all=(data.comments[i.number]||[]), one=c=>{const b=clean(c.body);return`<p data-k="c${c.id}">${who(c)} <span class="faint">${ago(c.created_at)}</span><br>${esc(b.length>280?b.slice(0,280)+"…":b)}</p>`};
-    const cs=all.length?one(all[all.length-1])+(all.length>1?`<details class="full" data-k="earlier"><summary>${all.length-1} earlier repl${all.length>2?"ies":"y"}</summary>${all.slice(-6,-1).map(one).join("")}</details>`:""):"";
+    const all=(data.comments[i.number]||[]), last=all[all.length-1];
+    const lastLine=last?`<div class="comments" data-k="last"><p data-k="c${last.id}">${who(last)} <span class="faint">${ago(last.created_at)}</span><br>${esc(short(clean(last.body),220))}</p></div>`:"";
     return`<article class="item ${gate?"gate":"urgent"}" data-k="i${i.number}">
-      <div class="kind"><span class="tag">${esc(kind)}</span><span class="when">#${i.number} · ${ago(i.created_at)}</span></div>
-      <h3><a href="${i.html_url}" target="_blank" rel="noopener">${esc(title)}</a></h3>
+      <div class="kind"><span class="tag">${esc(kindOf(i))}</span><span class="when">#${i.number} · ${ago(i.created_at)}</span></div>
+      <h3><a class="openconv" data-open="${i.number}" href="#" role="button">${esc(titleOf(i))}</a></h3>
       ${summary(i.body)}
-      ${cs?`<div class="comments">${cs}</div>`:""}
+      ${lastLine}
       <div class="actions">
-        ${gate?`<button class="btn primary" data-approve="${i.number}">Approve</button><button class="btn text" data-reply="${i.number}">Ask for changes</button><button class="btn danger" data-reject="${i.number}">Reject</button>`
-          :`<button class="btn hot" data-reply="${i.number}">Reply</button>`}
-      </div>
-      <div class="replybox" id="rb-${i.number}" hidden>
-        <textarea placeholder="${gate?"What should change?":"Your answer, test result or link"}"></textarea>
-        <div class="actions"><button class="btn primary" data-send="${i.number}">Send</button><button class="btn text" data-cancel="rb-${i.number}">Cancel</button></div>
+        ${gate?`<button class="btn primary" data-approve="${i.number}">Approve</button>`:""}
+        <button class="btn ${gate?"":"hot"}" data-open="${i.number}">${gate?"Discuss":"Open conversation"}${all.length?` (${all.length})`:""}</button>
+        ${gate?`<button class="btn danger" data-open="${i.number}" data-mode="reject">Reject</button>`:""}
       </div></article>`}).join(""));
 }
+const short=(t,n)=>t.length>n?t.slice(0,t.lastIndexOf(" ",n)>0?t.lastIndexOf(" ",n):n)+"…":t;
+const titleOf=i=>i.title.replace(/^\s*(needs-you|gate|milestone|design)\s*[:\-–]\s*/i,"");
+function kindOf(i){const names=i.labels.map(l=>l.name),what=names.filter(n=>!["gate","needs-you"].includes(n)).join(", ");
+  if(names.includes("gate"))return`Approval${what?`: ${what}`:""}`;if(names.includes("needs-you"))return"Your turn";
+  if(names.includes("idea-pitch"))return"Your pitch";if(names.includes("idea-request"))return"Idea request";if(names.includes("idea"))return"Idea";
+  if(names.includes("instruction"))return"Your message";return"Issue"}
 function valueLabel(){const c=data.ctrl||"";if(!/^idea_value_label:/m.test(c))return"CV value";return field(c,"idea_value_label")} // empty label hides the field
 let ideaFilter="new";const cardCache={};
 function ownerDecision(n){
@@ -625,11 +710,9 @@ function renderIdeas(){
       ${i.issue?`<div class="actions">
         ${i.status!=="approved"?`<button class="btn primary" data-iact="approve" data-n="${i.issue}">Approve</button>`:""}
         ${i.status!=="later"?`<button class="btn" data-iact="later" data-n="${i.issue}">Save for later</button>`:""}
-        <button class="btn text" data-iact="change" data-n="${i.issue}">Suggest changes</button>
-        ${i.status!=="rejected"?`<button class="btn danger" data-iact="reject" data-n="${i.issue}">Reject</button>`:""}
-      </div>
-      <div class="replybox" id="ib-${i.issue}" hidden><textarea></textarea>
-        <div class="actions"><button class="btn primary" data-isend="${i.issue}">Send</button><button class="btn text" data-cancel="ib-${i.issue}">Cancel</button></div></div>`
+        <button class="btn text" data-open="${i.issue}">Discuss${(data.ideaComments[i.issue]||[]).length?` (${data.ideaComments[i.issue].length})`:""}</button>
+        ${i.status!=="rejected"?`<button class="btn danger" data-open="${i.issue}" data-mode="reject">Reject</button>`:""}
+      </div>`
       :`<p class="small faint">Decided in chat; no issue to act on.</p>`}</article>`}).join(""));
 }
 document.addEventListener("toggle",async e=>{
@@ -644,12 +727,11 @@ function renderPitches(){
   $("#genOpen").disabled=!!pending;
   $("#genNote").textContent=pending?`Idea requested ${ago(pending.created_at)}. It appears under To review when it's ready.`:"";
   put($("#pitches"),ps.slice(0,6).map(p=>{
-    const isReq=(p.labels||[]).some(l=>l.name==="idea-request");
-    const cs=(data.pitchComments[p.number]||[]).map(c=>`<div class="md" data-k="c${c.id}">${who(c)} <span class="faint">${ago(c.created_at)}</span>${md(clean(c.body))}</div>`).join("");
-    const what=isReq?`<p><b>Generate an idea</b>${p.body?`: ${esc(p.body)}`:""}</p>`:md(p.body);
-    return`<div class="thread" data-k="p${p.number}"><div class="md" data-k="ask"><span class="who">You</span> <span class="faint">${ago(p.created_at)} · ${p.state==="closed"?"done":"open"}</span>${what}</div>${cs||`<p class="small muted" data-k="wait">${isReq?"Waiting for the autopilot to pick it up.":"Waiting for the council's reply."}</p>`}
-      ${p.state==="open"?`<div class="actions"><button class="btn text" data-reply="${p.number}">Reply</button></div>
-      <div class="replybox" id="rb-${p.number}" hidden><textarea placeholder="Answer its questions, push back, or say: make it an idea card"></textarea><div class="actions"><button class="btn primary" data-send="${p.number}">Send</button><button class="btn text" data-cancel="rb-${p.number}">Cancel</button></div></div>`:""}</div>`}).join(""));
+    const isReq=(p.labels||[]).some(l=>l.name==="idea-request"), cs=data.pitchComments[p.number]||[], last=cs[cs.length-1];
+    const what=isReq?`<b>Generate an idea</b>${p.body?`: ${esc(short(p.body,120))}`:""}`:esc(short(p.body||p.title,160));
+    return`<div class="thread" data-k="p${p.number}"><div class="md" data-k="ask"><span class="who">You</span> <span class="faint">${ago(p.created_at)} · ${p.state==="closed"?"done":"open"}</span><p>${what}</p></div>
+      ${last?`<div class="md" data-k="last">${who(last)} <span class="faint">${ago(last.created_at)}</span><p>${esc(short(clean(last.body),240))}</p></div>`:`<p class="small muted" data-k="wait">${isReq?"Waiting for the autopilot to pick it up.":"Waiting for the council's reply."}</p>`}
+      <div class="actions"><button class="btn text" data-open="${p.number}">Open conversation${cs.length?` (${cs.length})`:""}</button></div></div>`}).join(""));
 }
 function renderProjects(){
   const ps=(data.status&&data.status.projects)||[];
@@ -665,7 +747,7 @@ function renderProjects(){
 }
 function renderMessages(){
   const ms=data.allInstr;
-  put($("#msgs"),ms.length?ms.slice(0,8).map(i=>`<li data-k="m${i.number}"><a href="${i.html_url}" target="_blank" rel="noopener">${esc(i.title)}</a><br>
+  put($("#msgs"),ms.length?ms.slice(0,8).map(i=>`<li data-k="m${i.number}"><a class="openconv" data-open="${i.number}" href="#" role="button">${esc(i.title)}</a><br>
     <span class="small faint">${i.state==="closed"?"Done":"Waiting to be picked up"} · sent ${ago(i.created_at)}${i.comments?` · ${i.comments} repl${i.comments>1?"ies":"y"}`:""}</span></li>`).join("")
     :`<li class="muted" data-k="none">No messages yet.</li>`);
 }
@@ -709,7 +791,7 @@ async function doLoad(){
       pitches:own(pitches),requests:own(requests),pitchComments:{}};
     await Promise.all([fetchComments(attn,next.comments,20),fetchComments([...next.pitches,...next.requests],next.pitchComments,30),
       fetchComments(Object.values(next.ideaIssues),next.ideaComments,30)]);
-    data=next;render();
+    data=next;render();if(tv.n)refreshThread();
     if(loadErrors.length)toast(`Couldn't load: ${loadErrors.join(", ")}. Showing the rest.`,1);
   }catch(e){if(e.message!=="401")toast(`Couldn't load: ${e.message}`,1)}
   finally{$("#refreshed").classList.remove("sync");$("#refreshed").textContent=`Updated ${new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}`}
@@ -736,7 +818,7 @@ function showApp(){$("#setup").hidden=true;$("#app").hidden=false;$("#repoLink")
   showTab($("#"+(localStorage.getItem("ap_tab")||"t-attn"))||$("#t-attn"),true);load()}
 $("#saveToken").onclick=()=>{token=$("#token").value.trim();if(token){localStorage.setItem(KEY,token);showApp()}};
 $("#forget").onclick=()=>{localStorage.removeItem(KEY);token="";etags.clear();data=null;showSetup()};
-$("#refresh").onclick=e=>{busy(e.currentTarget,true);load().finally(()=>busy(e.currentTarget,false))};
+$("#refresh").onclick=e=>{const b=e.currentTarget;busy(b,true);load().finally(()=>busy(b,false))};
 const NAMES={running:"Full speed",light:"Light","finish-then-pause":"Finish, then stop",paused:"Stop"};
 $$(".switch").forEach(b=>b.onclick=()=>writeControl({mode:b.dataset.mode,pause_until:'""'},`Mode set to ${NAMES[b.dataset.mode]}`));
 $$("[data-hours]").forEach(b=>b.onclick=()=>{const u=istStamp(new Date(istNow().getTime()+b.dataset.hours*36e5));writeControl({pause_until:`"${u}"`},`Paused until ${u.slice(11)} IST`,b)});
@@ -749,22 +831,19 @@ $("#saveSettings").onclick=async e=>{
   if(ranges.some(r=>!/^\d{1,2}-\d{1,2}$/.test(r)||r.split("-").some(h=>+h>24))){toast('Write quiet hours like "18-23, 1-6".',1);return}
   if(await writeControl({daily_cap_hours:capDraft,quiet_hours:JSON.stringify(ranges)},`Daily limit ${capDraft} h, quiet hours ${ranges.join(", ")||"none"}`,e.currentTarget)){capDirty=false;quietDirty=false}};
 document.addEventListener("click",async e=>{
-  const t=e.target.closest("button");if(!t)return;
+  const t=e.target.closest("button,a[data-open]");if(!t)return;
+  if(t.dataset.open){e.preventDefault();openThread(+t.dataset.open,t.dataset.mode||"");return}
   if(t.dataset.approve){if(confirm(`Approve #${t.dataset.approve}?`))comment(t.dataset.approve,"/approve","Approved",null,t)}
-  if(t.dataset.reject||t.dataset.reply){const n=t.dataset.reject||t.dataset.reply,box=$(`#rb-${n}`);box.hidden=false;box.dataset.reject=t.dataset.reject?"1":"";const ta=box.querySelector("textarea");
-    ta.placeholder=t.dataset.reject?"Why not? The autopilot learns from your reason.":(ta.getAttribute("data-ph")||ta.placeholder);ta.focus()}
-  if(t.dataset.send){const n=t.dataset.send,box=$(`#rb-${n}`),txt=box.querySelector("textarea").value.trim();if(!txt)return;
-    comment(n,box.dataset.reject?`/reject ${txt}`:txt,box.dataset.reject?"Rejected, with your reason":"Reply sent",box,t)}
-  if(t.dataset.cancel){const box=$("#"+t.dataset.cancel);box.hidden=true;box.querySelector("textarea").value=""}
-  if(t.dataset.ifilter){ideaFilter=t.dataset.ifilter;const box=$("#ideas");box._seen=true;renderIdeas()}
+  if(t.dataset.ifilter){ideaFilter=t.dataset.ifilter;renderIdeas()}
   if(t.dataset.iact){const n=t.dataset.n,a=t.dataset.iact;
     if(a==="approve")comment(n,"/approve","Approved. It joins the build queue",null,t);
+    if(a==="later")comment(n,"/later","Saved for later",null,t)}
+  if(t.dataset.tact){const n=tv.n,a=t.dataset.tact;
+    if(a==="approve"&&confirm(`Approve #${n}?`))comment(n,"/approve","Approved",null,t);
     if(a==="later")comment(n,"/later","Saved for later",null,t);
-    if(a==="reject"||a==="change"){const box=$(`#ib-${n}`);box.hidden=false;box.dataset.mode=a;const ta=box.querySelector("textarea");
-      ta.placeholder=a==="reject"?"Why not? (this teaches it what you don't want)":"What should change? e.g. make it Android-first, smaller scope, add X";ta.focus()}}
-  if(t.dataset.isend){const n=t.dataset.isend,box=$(`#ib-${n}`),txt=box.querySelector("textarea").value.trim();if(!txt)return;
-    comment(n,box.dataset.mode==="reject"?`/reject ${txt}`:txt,box.dataset.mode==="reject"?"Rejected, with your reason":"Change request sent",box,t)}
+    if(a==="reject")setMode("reject")}
   if(t.dataset.preset){$("#msgText").value=t.dataset.preset;$("#msgText").focus()}
+  if(t.dataset.unatt){tv.atts.splice(+t.dataset.unatt,1);renderAtts()}
   if(t.dataset.map){
     const w=window.open("","_blank"); // opened inside the tap, so phones don't block it as a pop-up
     const r=await gh(`/contents/autopilot/research/${t.dataset.map}/graph/graph.html`,{headers:{Accept:"application/vnd.github.raw"}});
@@ -772,6 +851,117 @@ document.addEventListener("click",async e=>{
     const url=URL.createObjectURL(new Blob([await r.text()],{type:"text/html"}));
     if(w)w.location.href=url;else toast("Allow pop-ups for this page to open the map.",1)}
 });
+
+/* ---------- conversation view ----------
+   Any issue (approval, your-turn, idea, pitch, message) opens as a chat: its body, every comment, a composer
+   with attachments. It refreshes every 20 s while open. Android's back button closes it. */
+const tv={n:0,mode:"",issue:null,comments:[],atts:[],timer:0,sending:false};
+async function openThread(n,mode){
+  if(tv.n!==n){tv.atts=[];$("#cText").value="";renderAtts();put($("#tvBody"),"");tv.issue=null;tv.comments=[]}
+  tv.n=n;setMode(mode);
+  $("#tv").hidden=false;$("#tvBack").hidden=false;requestAnimationFrame(()=>{$("#tv").classList.add("on");$("#tvBack").classList.add("on")});
+  document.body.style.overflow="hidden";
+  if(!history.state||history.state.tv!==n)history.pushState({tv:n},"");
+  $("#tvTitle").textContent=`#${n}`;$("#tvLink").href=`https://github.com/${OWNER}/${REPO}/issues/${n}`;
+  await refreshThread(true);
+  if(!mode)setTimeout(()=>{if(matchMedia("(min-width:960px)").matches)$("#cText").focus()},250);
+  clearInterval(tv.timer);tv.timer=setInterval(()=>{if(!document.hidden&&tv.n)refreshThread()},20000);
+}
+function closeThread(fromPop){
+  if(!tv.n)return;tv.n=0;clearInterval(tv.timer);
+  $("#tv").classList.remove("on");$("#tvBack").classList.remove("on");document.body.style.overflow="";
+  setTimeout(()=>{if(!tv.n){$("#tv").hidden=true;$("#tvBack").hidden=true}},300);
+  if(!fromPop&&history.state&&history.state.tv)history.back();
+}
+addEventListener("popstate",()=>{if(tv.n)closeThread(true)});
+$("#tvClose").onclick=()=>closeThread();$("#tvBack").onclick=()=>closeThread();
+addEventListener("keydown",e=>{if(e.key==="Escape"&&tv.n&&!document.querySelector(".lightbox"))closeThread()});
+async function refreshThread(first){
+  const n=tv.n;if(!n)return;
+  try{
+    const [ri,rc]=await Promise.all([gh(`/issues/${n}`),gh(`/issues/${n}/comments?per_page=100`)]);
+    if(n!==tv.n)return;
+    if(!ri.ok){toast(`Couldn't open #${n}: GitHub answered ${ri.status}.`,1);return}
+    tv.issue=await ri.json();tv.comments=rc.ok?await rc.json():[];renderThread(first);
+  }catch(e){if(e.message!=="401")toast("Couldn't load the conversation.",1)}
+}
+function renderThread(first){
+  const i=tv.issue,sc=$("#tvScroll"),nearEnd=sc.scrollHeight-sc.scrollTop-sc.clientHeight<120;
+  const names=i.labels.map(l=>l.name),open=i.state==="open";
+  $("#tvKind").innerHTML=`<span class="tag">${esc(kindOf(i))}</span><span class="when">#${i.number} · ${open?"open":"closed"} · ${ago(i.created_at)}</span>`;
+  $("#tvTitle").textContent=titleOf(i);
+  const bubble=(c,firstMsg)=>{const bot=!!c.performed_via_github_app,b=clean(c.body||"");const cmd=b.match(/^\/(approve|later|reject)\b/);
+    return`<div class="msg ${bot?"bot":"me"} ${firstMsg?"first":""}" data-k="${firstMsg?"body":"c"+c.id}"><div class="meta">${who(c)}<span class="faint">${ago(c.created_at)}</span>${cmd?`<span class="cmd">${{approve:"Approved",later:"Saved for later",reject:"Rejected"}[cmd[1]]}</span>`:""}</div>
+      <div class="md">${md(cmd?b.replace(/^\/\w+\s*/,""):b)||""}</div></div>`};
+  put($("#tvBody"),bubble({...i,id:0},true)+tv.comments.map(c=>bubble(c)).join(""));
+  hydrateImages($("#tvBody"));
+  const last=tv.comments[tv.comments.length-1];
+  $("#tvWait").innerHTML=open&&last&&!last.performed_via_github_app&&!/^\/(approve|later)\b/.test(last.body)
+    ?`<i></i><i></i><i></i><br>The autopilot replies here, usually within 5 minutes while it's running${data?`; between runs, at ${nextCheck()}`:""}.`:"";
+  const gate=names.includes("gate"),idea=names.includes("idea");
+  const mine=tv.comments.filter(c=>!c.performed_via_github_app),lastCmd=((mine[mine.length-1]||{}).body||"").match(/^\/(approve|later|reject)\b/);
+  const decided=lastCmd?{approve:"You approved this. The autopilot acts on it at its next check.",later:"You saved this for later.",reject:"You rejected this."}[lastCmd[1]]:"";
+  put($("#tvActions"),decided?`<p class="small" data-k="d" style="margin:0 0 var(--s2);color:var(--cyan)">${decided}</p>`:open&&(gate||idea)?`${`<button class="btn primary" data-k="a" data-tact="approve">Approve</button>`}${idea?`<button class="btn" data-k="l" data-tact="later">Save for later</button>`:""}<button class="btn danger" data-k="r" data-tact="reject">Reject…</button>`:"");
+  if(first||nearEnd)requestAnimationFrame(()=>sc.scrollTop=sc.scrollHeight);
+}
+function setMode(m){tv.mode=m;$("#cMode").hidden=m!=="reject";
+  $("#cModeText").textContent="Rejecting: write the reason, then Send. The autopilot learns from it.";
+  $("#cText").placeholder=m==="reject"?"Why not?":"Reply or ask…";if(m==="reject")$("#cText").focus()}
+$("#cModeOff").onclick=()=>setMode("");
+/* composer grows with the text */
+$("#cText").addEventListener("input",e=>{const t=e.target;t.style.height="auto";t.style.height=Math.min(t.scrollHeight,innerHeight*.4)+"px"});
+$("#cText").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();$("#cSend").click()}});
+
+/* attachments: images are shrunk to 1600 px WebP before upload; other files up to 10 MB */
+const MAXF=10*1024*1024;
+function addFiles(list){for(const f of list){if(tv.atts.length>=8){toast("Up to 8 attachments per message.",1);break}
+  if(!f.type.startsWith("image/")&&f.size>MAXF){toast(`${f.name} is over 10 MB. Share a Drive link in the message instead.`,1);continue}
+  tv.atts.push({file:f,name:f.name||"pasted.png",url:f.type.startsWith("image/")?URL.createObjectURL(f):null,state:""})}renderAtts()}
+function renderAtts(){$("#atts").innerHTML=tv.atts.map((a,i)=>`<div class="att-chip ${a.state}" style="--p:${a.p||0}%">${a.url?`<img src="${a.url}" alt="">`:`<span class="ico">${esc((a.name.split(".").pop()||"file").slice(0,4).toUpperCase())}</span>`}<span>${esc(a.name)}</span>${tv.sending?"":`<button data-unatt="${i}" aria-label="Remove ${esc(a.name)}">×</button>`}</div>`).join("")}
+$("#fileIn").onchange=e=>{addFiles(e.target.files);e.target.value=""};
+$("#cText").addEventListener("paste",e=>{const fs=[...(e.clipboardData||{}).files||[]];if(fs.length){e.preventDefault();addFiles(fs)}});
+$("#tv").addEventListener("dragover",e=>{e.preventDefault();$("#tv").classList.add("drag")});
+$("#tv").addEventListener("dragleave",e=>{if(e.target===$("#tv"))$("#tv").classList.remove("drag")});
+$("#tv").addEventListener("drop",e=>{e.preventDefault();$("#tv").classList.remove("drag");addFiles(e.dataTransfer.files)});
+$("#tvBody").addEventListener("click",e=>{const im=e.target.closest("img.att[src]");if(!im)return;
+  const lb=document.createElement("div");lb.className="lightbox";lb.innerHTML=`<img src="${im.src}" alt="">`;lb.onclick=()=>lb.remove();document.body.append(lb)});
+async function shrink(f){
+  if(!/^image\/(png|jpeg|webp|heic|heif|bmp)$/.test(f.type))return{blob:f,ext:(f.name.split(".").pop()||"bin").toLowerCase()};
+  try{const bmp=await createImageBitmap(f),k=Math.min(1,1600/Math.max(bmp.width,bmp.height));
+    const c=document.createElement("canvas");c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
+    const blob=await new Promise(r=>c.toBlob(r,"image/webp",.82));return blob&&blob.type==="image/webp"?{blob,ext:"webp"}:{blob:await new Promise(r=>c.toBlob(r,"image/jpeg",.85)),ext:"jpg"}}
+  catch{return{blob:f,ext:(f.name.split(".").pop()||"png").toLowerCase()}}
+}
+const b64=blob=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]);r.onerror=no;r.readAsDataURL(blob)});
+async function upload(a,n,stamp,idx){
+  const {blob,ext}=await shrink(a.file);
+  if(blob.size>MAXF)throw new Error(`${a.name} is still over 10 MB`);
+  const base=(a.name.replace(/\.[^.]+$/,"")||"file").toLowerCase().replace(/[^a-z0-9._-]+/g,"-").replace(/^-+|-+$/g,"").slice(0,50)||"file";
+  const path=`autopilot/uploads/${n}/${stamp}-${idx}-${base}.${ext}`;
+  a.state="up";a.p=40;renderAtts();
+  const r=await gh(`/contents/${path}`,{method:"PUT",body:JSON.stringify({message:`Attach ${base}.${ext} to #${n}`,content:await b64(blob)})});
+  if(!r.ok)throw new Error(`upload of ${a.name} failed (${r.status})`);
+  a.p=100;renderAtts();
+  const url=`https://github.com/${OWNER}/${REPO}/blob/main/${path}`, img=/^(webp|jpg|jpeg|png|gif)$/.test(ext);
+  return img?`![${a.name}](${url})`:`[📎 ${a.name} (${Math.max(1,Math.round(blob.size/1024))} KB)](${url})`;
+}
+$("#cSend").onclick=async e=>{
+  const n=tv.n,txt=$("#cText").value.trim(),btn=e.currentTarget;if(!n||tv.sending||(!txt&&!tv.atts.length))return;
+  if(tv.mode==="reject"&&!txt){toast("Write the reason first.",1);return}
+  tv.sending=true;busy(btn,true);
+  try{
+    const stamp=istStamp(istNow()).replace(/[-:T]/g,"").slice(0,12),links=[];
+    for(let k=0;k<tv.atts.length;k++)links.push(await upload(tv.atts[k],n,stamp,k+1));
+    const body=(tv.mode==="reject"?`/reject ${txt}`:txt)+(links.length?`\n\n${links.join("\n")}`:"");
+    const r=await gh(`/issues/${n}/comments`,{method:"POST",body:JSON.stringify({body})});
+    if(!r.ok)throw new Error(`GitHub answered ${r.status}. The token needs Issues: read and write.`);
+    tv.atts.forEach(a=>a.url&&URL.revokeObjectURL(a.url));tv.atts=[];$("#cText").value="";$("#cText").style.height="";
+    toast(tv.mode==="reject"?"Rejected, with your reason":"Sent");setMode("");
+    await refreshThread(true);load();
+  }catch(err){toast(`Couldn't send: ${err.message}`,1);tv.atts.forEach(a=>{if(a.state==="up"&&a.p<100)a.state="bad"})}
+  finally{tv.sending=false;busy(btn,false);renderAtts()}
+};
+
 $("#genOpen").onclick=()=>{$("#pitchBox").hidden=true;$("#genBox").hidden=false;$("#genFocus").focus()};
 $("#pitchOpen").onclick=()=>{$("#genBox").hidden=true;$("#pitchBox").hidden=false;$("#pitchText").focus()};
 $("#genCancel").onclick=()=>{$("#genBox").hidden=true;$("#genFocus").value=""};
